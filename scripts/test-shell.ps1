@@ -295,24 +295,6 @@ Shot 'shell-after-compat'
 Get-CimInstance Win32_Process -Filter "Name='liminal.exe'" | Where-Object { $_.CommandLine -match '--exec' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
-# Experiment: does ShellAppRuntime.exe (the shell-app host Windows ships for
-# custom shells) make packaged apps activate without Explorer?
-$settingsRow = @($compat | Where-Object { $_.app -eq 'Settings (UWP)' }) | Select-Object -First 1
-$sar = Join-Path $env:windir 'System32\ShellAppRuntime.exe'
-if (-not $settingsRow -or $settingsRow.status -eq 'passed') {
-    Add-Result 'experiment: Settings (UWP) after starting ShellAppRuntime.exe' 'not run' 'Settings did not fail without it'
-} elseif (-not (Test-Path $sar)) {
-    Add-Result 'experiment: Settings (UWP) after starting ShellAppRuntime.exe' unsupported 'ShellAppRuntime.exe not present in this image'
-} else {
-    $sarProc = Start-Process -FilePath $sar -PassThru
-    Start-Sleep -Seconds 5
-    $alive = -not $sarProc.HasExited
-    $ok = Test-SettingsOpens 'experiment: Settings (UWP) after starting ShellAppRuntime.exe'
-    Add-Result 'experiment: ShellAppRuntime.exe keeps running next to Liminal' $(if ($alive) { 'passed' } else { 'failed' }) $(if ($alive) { '' } else { "exited with $($sarProc.ExitCode)" })
-    Shot 'shell-shellappruntime'
-    Get-Process ShellAppRuntime -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 1
-}
 
 # ================================================================ 4. keyboard and system
 $launcher = $N::FindClass('LiminalLauncher')
@@ -405,6 +387,31 @@ if ($N::GetForegroundWindow() -ne $form.Handle) { Add-Result 'system: fullscreen
 else { Add-Result 'system: fullscreen window covers the taskbar' $(if ($fs -and -not $topmost -and $zf -lt $zb) { 'passed' } else { 'failed' }) "log=$([bool]$fs) topmost=$topmost z form=$zf bar=$zb" }
 $form.Close(); $form.Dispose(); Start-Sleep -Milliseconds 700
 Add-Result 'system: taskbar topmost again after fullscreen' $(if (($N::ExStyle($bar) -band 0x8) -ne 0) { 'passed' } else { 'failed' })
+
+# ---------------------------------------------------------------- experiment: ShellAppRuntime
+# Does ShellAppRuntime.exe (the shell-app host Windows ships for custom
+# shells) make packaged apps activate without Explorer, and what happens to
+# the Windows key while it runs? Run after the key tests so they are clean.
+function Format-Taskman { $h = $N::TaskmanWindow(); if ($h -eq [IntPtr]::Zero) { 'none' } else { '{0} ({1})' -f $N::ClassOf($h), (Get-Process -Id $N::PidOf($h) -ErrorAction SilentlyContinue).ProcessName } }
+$settingsRow = @($compat | Where-Object { $_.app -eq 'Settings (UWP)' }) | Select-Object -First 1
+$sar = Join-Path $env:windir 'System32\ShellAppRuntime.exe'
+if (-not $settingsRow -or $settingsRow.status -eq 'passed') {
+    Add-Result 'experiment: Settings (UWP) after starting ShellAppRuntime.exe' 'not run' 'Settings did not fail without it'
+} elseif (-not (Test-Path $sar)) {
+    Add-Result 'experiment: Settings (UWP) after starting ShellAppRuntime.exe' unsupported 'ShellAppRuntime.exe not present in this image'
+} else {
+    $tmBefore = Format-Taskman
+    $sarProc = Start-Process -FilePath $sar -PassThru
+    Start-Sleep -Seconds 5
+    $alive = -not $sarProc.HasExited
+    Add-Result 'experiment: ShellAppRuntime.exe keeps running next to Liminal' $(if ($alive) { 'passed' } else { 'failed' }) $(if ($alive) { "taskman window before: $tmBefore, now: $(Format-Taskman)" } else { "exited with $($sarProc.ExitCode)" })
+    [void](Test-SettingsOpens 'experiment: Settings (UWP) after starting ShellAppRuntime.exe')
+    if ($alive) { Test-LauncherKey 'experiment: Win key with ShellAppRuntime.exe running' @(0x5B) }
+    Shot 'shell-shellappruntime'
+    Get-Process ShellAppRuntime -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+    if ($alive) { Test-LauncherKey 'experiment: Win key after ShellAppRuntime.exe was stopped' @(0x5B); Write-Host "taskman window: $(Format-Taskman)" }
+}
 
 # ================================================================ 5. idle measurement (C)
 $keep = @(@(Get-LiminalProcs | Where-Object { $_.ParentPid -eq $wd.Id -or $_.Pid -eq $wd.Id } | ForEach-Object { $_.Pid }) + $PID + $pidsBeforeCompat)

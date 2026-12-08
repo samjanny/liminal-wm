@@ -592,6 +592,10 @@ impl App {
 
     /// Topmost taskbar must not cover a fullscreen application on its monitor.
     pub fn check_fullscreen(&mut self, fg: Hwnd) {
+        // No foreground window is a transient state while activation moves
+        // (seen right after a fullscreen window takes the foreground): judge
+        // the fullscreen window already known instead of dropping it.
+        let fg = if fg == 0 { self.fullscreen } else { fg };
         let fs = fg != 0 && !self.is_own_window(fg) && is_fullscreen_on(hwnd(fg), self.taskbar.hwnd);
         // The effect runs later: it must use this window, not whatever is in
         // the foreground by then (activation can be refused and reverted).

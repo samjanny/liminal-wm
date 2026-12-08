@@ -242,6 +242,10 @@ namespace Liminal
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern IntPtr GetShellWindow();
+        [DllImport("user32.dll", EntryPoint = "GetTaskmanWindow")] static extern IntPtr GetTaskmanWindowRaw();
+        // Undocumented export: the window that receives the Windows key
+        // (SetTaskmanWindow). Zero if the export is missing.
+        public static IntPtr TaskmanWindow() { try { return GetTaskmanWindowRaw(); } catch (EntryPointNotFoundException) { return IntPtr.Zero; } }
         [DllImport("user32.dll")] public static extern IntPtr GetDesktopWindow();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder sb, int n);
