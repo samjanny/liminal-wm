@@ -39,8 +39,8 @@ max_results = 10
 include_packaged_apps = true  # list Store/MSIX apps via a short-lived helper process
 
 [shell]                       # used only with --shell
-run_startup_apps = true       # Run keys + Startup folders, honouring Task Manager's enable/disable
-win_key_opens_launcher = true # low-level keyboard hook watching only the Windows key
+run_startup_apps = true       # runonce.exe /AlternateShellStartup: Run keys + Startup folders, once per session
+win_key_opens_launcher = true # Win key and Ctrl+Esc open the launcher (SetTaskmanWindow, no keyboard hook)
 fallback = "explorer.exe"     # started by the watchdog after repeated crashes
 # Register the desktop as the system "shell window" (SetShellWindow). Needed by
 # some apps that look for it; reported to break File Explorer auto-refresh.

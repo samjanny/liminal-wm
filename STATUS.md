@@ -1,6 +1,6 @@
 # STATUS - Liminal Window Manager, Phase 1 POC
 
-_Last update: 2026-12-08 15:00 (Europe/Rome)_
+_Last update: 2026-12-08 17:30 (Europe/Rome)_
 
 Resume protocol: read this file first, then `git log --oneline`. Do not redo
 items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
@@ -37,22 +37,22 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 ## Progress
 | Area | State |
 |---|---|
-| Repo skeleton, manifest, VERSIONINFO, build policy | DONE |
+| Repo skeleton, manifest, VERSIONINFO, build policy, static CRT (no VCRUNTIME140.dll) | DONE |
 | Rendering experiment GDI vs D2D (`experiments/render-probe`) | DONE: GDI chosen (1.5 vs 27.5 MiB private, `benchmarks/render-probe-raw.json`) |
-| Research (`docs/research/*.md`) | DONE (reviewed); to merge into `docs/RESEARCH.md` |
+| Research (`docs/research/*.md`, summary in `docs/RESEARCH.md`) | DONE |
 | All modules (desktop, taskbar, launcher, shell duties, watchdog, helpers) | DONE: compile without warnings, clippy `-D warnings` clean, 49 unit tests pass |
 | Preview test on host (`scripts/test-preview.ps1`) | last run: 16 passed, 2 failed, 2 not run. Both failures fixed afterwards (launcher caret timer; test now measures idle after the foreground-flash timer ends); re-run pending |
 | Idle behaviour | DONE: 0 context switches in 10 s idle before the launcher is used; launcher caret timer fixed |
 | Measurement script (`scripts/measure.ps1`) | DONE (session-level, locale-independent) |
 | Shell test script (`scripts/test-shell.ps1`) | WRITTEN, not yet run (needs Sandbox) |
 | Sandbox runner (`scripts/sandbox/`: template, host orchestrator, guest runner) | WRITTEN; parses and compiles under PowerShell 5.1; not yet run (Sandbox not enabled) |
-| Benchmarks A/B (host, preliminary), C (Sandbox, preliminary) | TODO |
-| Docs (RESEARCH, ARCHITECTURE, COMPATIBILITY, BENCHMARKS, RECOVERY, KNOWN_LIMITATIONS, ROADMAP, README) | TODO |
+| Benchmarks A, B, N, C (Sandbox, preliminary; host runs deferred to the Sandbox by user choice) | TODO: scripts ready, Sandbox not enabled |
+| Docs (RESEARCH, ARCHITECTURE, COMPATIBILITY, BENCHMARKS, RECOVERY, KNOWN_LIMITATIONS, ROADMAP, README) | DONE for what is measured; COMPATIBILITY section 2 and BENCHMARKS A/B/C/N wait for the Sandbox runs |
 | Independent code review | TODO |
 | Final feasibility report | TODO |
 
 ## Measured so far (host, preview mode, preliminary)
-- `liminal.exe` release: ~390 KB.
+- `liminal.exe` release: 504,320 bytes with the static CRT (390 KB before); imports only system DLLs.
 - Preview: private bytes ~1.9 MiB, private working set ~1.3-1.5 MiB, working set
   ~12-14 MiB, 4 threads, ~140 handles; startup to "startup complete" < 0.13 s
   (log timestamps).

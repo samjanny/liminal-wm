@@ -16,3 +16,9 @@ debug = false                # no debug info for dependencies
 
 [profile.test]
 debug = "line-tables-only"
+
+# Link the C runtime statically: a shell must start on a clean Windows
+# installation (and in Windows Sandbox) where the Visual C++ redistributable
+# (VCRUNTIME140.dll) may be missing.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
