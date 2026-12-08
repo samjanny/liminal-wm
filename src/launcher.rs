@@ -320,18 +320,25 @@ pub fn show(command: bool) {
 
 /// Effect: hide the launcher.
 pub fn hide() {
-    let Some(hwnd) = app::with(|a| {
+    let Some((hwnd, edit)) = app::with(|a| {
         if !a.launcher.visible {
             return None;
         }
         a.launcher.visible = false;
-        Some(a.launcher.hwnd)
+        Some((a.launcher.hwnd, a.launcher.edit))
     })
     .flatten() else {
         return;
     };
-    // SAFETY: our own window.
+    // SAFETY: our own windows.
     unsafe {
+        // Drop keyboard focus first: an edit control that keeps focus in a
+        // hidden window keeps its caret, and the caret's blink timer wakes
+        // this thread forever (measured: ~13 wakeups/s; see BENCHMARKS.md).
+        let f = GetFocus();
+        if f == edit || f == hwnd {
+            let _ = SetFocus(None);
+        }
         let _ = ShowWindow(hwnd, SW_HIDE);
     }
 }
@@ -388,11 +395,10 @@ fn on_key(vk: u16) -> bool {
 
 unsafe extern "system" fn edit_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
-        WM_KEYDOWN => {
-            if on_key(wp.0 as u16) {
+        WM_KEYDOWN
+            if on_key(wp.0 as u16) => {
                 return LRESULT(0);
             }
-        }
         // Swallow the characters of keys handled above (avoids the EDIT beep).
         WM_CHAR if matches!(wp.0 as u32, 0x0D | 0x1B | 0x09) => return LRESULT(0),
         WM_GETDLGCODE => return LRESULT(DLGC_WANTALLKEYS as isize),

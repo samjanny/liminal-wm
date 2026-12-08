@@ -430,8 +430,8 @@ pub fn class_icon(h: HWND) -> isize {
 /// Preview mode negotiates with Explorer through the appbar protocol; shell
 /// mode sets the work area itself.
 pub fn place() {
-    let Some((hwnd, edge, size_logical, mode, appbar)) =
-        app::with(|a| (a.taskbar.hwnd, a.cfg.taskbar_position, a.cfg.taskbar_size, a.mode, a.taskbar.appbar))
+    let Some((hwnd, edge, size_logical, mode, appbar, fullscreen)) =
+        app::with(|a| (a.taskbar.hwnd, a.cfg.taskbar_position, a.cfg.taskbar_size, a.mode, a.taskbar.appbar, a.fullscreen))
     else {
         return;
     };
@@ -451,7 +451,9 @@ pub fn place() {
     }
     // SAFETY: our own window, outside any state borrow.
     unsafe {
-        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), r.left, r.top, win::rect_w(&r), win::rect_h(&r), SWP_NOACTIVATE);
+        // Keep the z-order chosen by apply_zorder while a fullscreen app runs.
+        let z = if fullscreen != 0 { SWP_NOZORDER } else { SET_WINDOW_POS_FLAGS(0) };
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), r.left, r.top, win::rect_w(&r), win::rect_h(&r), SWP_NOACTIVATE | z);
     }
     if mode == Mode::Shell {
         let mut work = m;
@@ -481,12 +483,12 @@ pub fn apply_zorder() {
     // SAFETY: our own window.
     unsafe {
         let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-        if fullscreen {
-            let _ = SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, flags);
-            let fg = GetForegroundWindow();
-            if !fg.is_invalid() {
-                let _ = SetWindowPos(hwnd, Some(fg), 0, 0, 0, 0, flags);
-            }
+        let fs = crate::tasks::hwnd(fullscreen);
+        if fullscreen != 0 && IsWindow(Some(fs)).as_bool() {
+            // Leave the topmost band, then sit directly behind the fullscreen window.
+            let a = SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, flags);
+            let b = SetWindowPos(hwnd, Some(fs), 0, 0, 0, 0, flags);
+            crate::log!("taskbar: behind fullscreen {fullscreen:#x}: notopmost {:?} insert-after {:?}", a.is_ok(), b.is_ok());
         } else {
             let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, flags);
         }
@@ -711,12 +713,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             app::post(Effect::PlaceDesktop);
             LRESULT(0)
         }
-        WM_SETTINGCHANGE => {
-            if wp.0 as u32 == SPI_SETWORKAREA.0 && app::with(|a| a.mode == Mode::Preview).unwrap_or(false) {
-                app::post(Effect::PlaceTaskbar);
-            }
-            LRESULT(0)
-        }
+        // Work-area changes are not handled here: in preview mode Explorer
+        // notifies appbars with ABN_POSCHANGED (reacting to WM_SETTINGCHANGE
+        // as well would re-negotiate in a loop with our own SETPOS).
         m if m == app::WM_APP_APPBAR => {
             match wp.0 as u32 {
                 windows::Win32::UI::Shell::ABN_POSCHANGED => app::post(Effect::PlaceTaskbar),

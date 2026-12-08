@@ -7,6 +7,7 @@
 //! with `--exec`. Benefits, measured in docs/BENCHMARKS.md:
 //! * the shell's private memory does not grow with shell32/COM/namespace state;
 //! * a crash or hang inside a shell extension or handler cannot take the shell down.
+//!
 //! Cost: one extra process creation (~tens of ms) per launch.
 
 use std::path::Path;

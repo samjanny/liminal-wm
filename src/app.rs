@@ -108,21 +108,71 @@ pub struct App {
     pub shell_session: Option<shell::ShellSession>,
     pub effects: Vec<Effect>,
     pub exit_code: i32,
-    pub fullscreen: bool,
+    /// Fullscreen window on the taskbar's monitor (0 = none).
+    pub fullscreen: Hwnd,
     pub pending_replacement: Hwnd,
 }
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    /// Diagnostics (only filled when the log is enabled): wakeups of the
+    /// message loop, messages by id, WinEvents by id. Reported by `--dump`.
+    static STATS: RefCell<Stats> = RefCell::new(Stats::default());
+    /// Who currently holds the borrow (diagnostics for refused re-entry).
+    static HOLDER: std::cell::Cell<Option<&'static std::panic::Location<'static>>> = const { std::cell::Cell::new(None) };
 }
 
 /// Runs `f` with the application state. Returns None before initialisation,
 /// after shutdown, or on (refused) re-entrant access.
+#[derive(Default)]
+struct Stats {
+    wakeups: u64,
+    messages: std::collections::HashMap<(u32, isize), u64>,
+    winevents: std::collections::HashMap<u32, u64>,
+}
+
+fn stat_message(m: &MSG) {
+    if crate::log::enabled() {
+        // Registered messages (SHELLHOOK, commands): key by wParam (the code).
+        let key = if m.message >= 0xC000 || m.message == WM_TIMER || m.message == 0x118 { -(m.wParam.0 as isize) - 1 } else { m.hwnd.0 as isize };
+        STATS.with(|s| *s.borrow_mut().messages.entry((m.message, key)).or_default() += 1);
+    }
+}
+
+fn stats_report() -> String {
+    STATS.with(|s| {
+        let s = s.borrow();
+        let mut m: Vec<_> = s.messages.iter().collect();
+        m.sort_by(|a, b| b.1.cmp(a.1));
+        let top: Vec<String> = m
+            .iter()
+            .take(8)
+            .map(|((id, h), n)| match *h {
+                0 => format!("{id:#x}@thread:{n}"),
+                h if h < 0 => format!("{id:#x}/code{}:{n}", -h - 1),
+                h => format!("{id:#x}@{}:{n}", tasks::class_of(hwnd(h))),
+            })
+            .collect();
+        let mut w: Vec<_> = s.winevents.iter().collect();
+        w.sort_by(|a, b| b.1.cmp(a.1));
+        let we: Vec<String> = w.iter().map(|(id, n)| format!("{id:#x}:{n}")).collect();
+        format!("wakeups={} messages=[{}] winevents=[{}]", s.wakeups, top.join(" "), we.join(" "))
+    })
+}
+
+#[track_caller]
 pub fn with<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
+    let caller = std::panic::Location::caller();
     APP.with(|cell| match cell.try_borrow_mut() {
-        Ok(mut g) => g.as_mut().map(f),
+        Ok(mut g) => {
+            let prev = HOLDER.with(|h| h.replace(Some(caller)));
+            let r = g.as_mut().map(f);
+            HOLDER.with(|h| h.set(prev));
+            r
+        }
         Err(_) => {
-            crate::log!("BUG: re-entrant state access refused");
+            let holder = HOLDER.with(|h| h.get());
+            crate::log!("BUG: re-entrant state access refused at {caller} (held by {holder:?})");
             None
         }
     })
@@ -212,7 +262,7 @@ pub fn run(opts: Options) -> i32 {
         shell_session: None,
         effects: Vec::new(),
         exit_code: EXIT_OK,
-        fullscreen: false,
+        fullscreen: 0,
         pending_replacement: 0,
     };
     APP.with(|c| *c.borrow_mut() = Some(app));
@@ -342,6 +392,9 @@ unsafe extern "system" fn winevent_proc(
     _thread: u32,
     _time: u32,
 ) {
+    if crate::log::enabled() {
+        STATS.with(|s| *s.borrow_mut().winevents.entry(event).or_default() += 1);
+    }
     if id_object != OBJID_WINDOW.0 || id_child != CHILDID_SELF as i32 || h.is_invalid() {
         return;
     }
@@ -355,18 +408,18 @@ unsafe extern "system" fn winevent_proc(
                 if let Some(t) = a.tasks.get_mut(raw(h)) {
                     if t.minimized != min {
                         t.minimized = min;
+                        crate::log!("minimized {:#x} {min}", raw(h));
                         a.taskbar.invalidate();
                     }
                 }
             });
         }
-        EVENT_OBJECT_CLOAKED | EVENT_OBJECT_UNCLOAKED => {
+        EVENT_OBJECT_CLOAKED | EVENT_OBJECT_UNCLOAKED
             // Top-level windows only.
             // SAFETY: GetAncestor accepts any HWND.
-            if unsafe { GetAncestor(h, GA_ROOT) } == h {
+            if unsafe { GetAncestor(h, GA_ROOT) } == h => {
                 with(|a| a.resync_tasks());
             }
-        }
         _ => {}
     }
     flush();
@@ -386,6 +439,9 @@ fn message_loop() -> i32 {
                 MWMO_INPUTAVAILABLE,
             )
         };
+        if crate::log::enabled() {
+            STATS.with(|s| s.borrow_mut().wakeups += 1);
+        }
         if !handles.is_empty() && r.0 == WAIT_OBJECT_0.0 {
             with(|a| a.on_list_helper_exit());
             flush();
@@ -396,6 +452,7 @@ fn message_loop() -> i32 {
                 if msg.message == WM_QUIT {
                     return msg.wParam.0 as i32;
                 }
+                stat_message(&msg);
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
                 flush();
@@ -488,6 +545,7 @@ impl App {
             return;
         }
         if self.tasks.set_active(h) {
+            crate::log!("active {h:#x}");
             self.taskbar.invalidate();
         }
         self.check_fullscreen(h);
@@ -503,9 +561,12 @@ impl App {
     /// Topmost taskbar must not cover a fullscreen application on its monitor.
     pub fn check_fullscreen(&mut self, fg: Hwnd) {
         let fs = fg != 0 && !self.is_own_window(fg) && is_fullscreen_on(hwnd(fg), self.taskbar.hwnd);
-        if fs != self.fullscreen {
-            self.fullscreen = fs;
-            crate::log!("fullscreen app on taskbar monitor: {fs}");
+        // The effect runs later: it must use this window, not whatever is in
+        // the foreground by then (activation can be refused and reverted).
+        let now = if fs { fg } else { 0 };
+        if now != self.fullscreen {
+            self.fullscreen = now;
+            crate::log!("fullscreen app on taskbar monitor: {fs} ({now:#x})");
             self.effects.push(Effect::TaskbarZOrder);
         }
     }
@@ -543,6 +604,7 @@ impl App {
                     }
                 } else if let Some(t) = self.tasks.get_mut(h) {
                     t.title = tasks::title_of(hwnd(h));
+                    crate::log!("title {:#x} {:?}", h, t.title);
                     t.icon_requested = false;
                     self.request_icons();
                 } else {
@@ -630,7 +692,7 @@ impl App {
     pub fn dump_state(&self) {
         let m = crate::sysinfo::self_memory();
         crate::log!(
-            "dump: tasks={} active={:#x} fullscreen={} apps={} ({:?}) launcher_visible={} taskbar={:?} \
+            "dump: tasks={} active={:#x} fullscreen={:#x} apps={} ({:?}) launcher_visible={} taskbar={:?} \
              private_bytes={} working_set={} private_ws={}",
             self.tasks.items.len(),
             self.tasks.active,
@@ -643,6 +705,17 @@ impl App {
             m.working_set,
             m.private_working_set
         );
+        crate::log!("dump: stats {}", stats_report());
+        for t in &self.tasks.items {
+            crate::log!(
+                "dump: task {:#x} minimized={} flashing={} icon={} {:?}",
+                t.hwnd,
+                t.minimized,
+                t.flashing,
+                t.icon != 0,
+                t.title
+            );
+        }
     }
 }
 
@@ -766,20 +839,11 @@ pub fn activate(w: HWND) {
         if SetForegroundWindow(target).as_bool() {
             return;
         }
-        // Foreground lock: make our process the origin of the last input with
-        // an unassigned virtual key (0xE8, ignored by applications), then retry.
-        let key = |up: bool| INPUT {
-            r#type: INPUT_KEYBOARD,
-            Anonymous: INPUT_0 {
-                ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0xE8), dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, ..Default::default() },
-            },
-        };
-        SendInput(&[key(false), key(true)], std::mem::size_of::<INPUT>() as i32);
-        if SetForegroundWindow(target).as_bool() {
-            return;
-        }
-        crate::log!("SetForegroundWindow({:#x}) refused twice; SwitchToThisWindow", raw(target));
-        // Exported, "not intended for general use"; used by Alt+Tab.
+        // No synthetic-input tricks against the foreground lock (they are
+        // what keyloggers do, and antivirus heuristics quarantine the binary;
+        // see docs/KNOWN_LIMITATIONS.md). SwitchToThisWindow is exported,
+        // "not intended for general use", and used by Alt+Tab.
+        crate::log!("SetForegroundWindow({:#x}) refused; SwitchToThisWindow", raw(target));
         SwitchToThisWindow(target, true);
     }
 }

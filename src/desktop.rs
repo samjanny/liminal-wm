@@ -155,7 +155,7 @@ pub fn place() {
         let _ = SetWindowPos(hwnd, Some(after), x, y, w, h, SWP_NOACTIVATE);
         crate::log!(
             "desktop placed {x},{y} {w}x{h}; below: {:?}",
-            GetWindow(hwnd, GW_HWNDNEXT).map(|n| crate::tasks::class_of(n)).unwrap_or_default()
+            GetWindow(hwnd, GW_HWNDNEXT).map(crate::tasks::class_of).unwrap_or_default()
         );
     }
 }

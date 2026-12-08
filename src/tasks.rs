@@ -178,6 +178,11 @@ pub fn props_of(h: HWND, own_pid: u32) -> WinProps {
     unsafe {
         let mut pid = 0u32;
         GetWindowThreadProcessId(h, Some(&mut pid));
+        if pid == own_pid {
+            // Decide before any text query: GetWindowText* on windows of our
+            // own process sends WM_GETTEXT* synchronously (re-entrancy).
+            return WinProps { own_process: true, ..Default::default() };
+        }
         let mut r = RECT::default();
         let _ = GetWindowRect(h, &mut r);
         WinProps {

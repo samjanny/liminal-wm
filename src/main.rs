@@ -126,6 +126,9 @@ fn send_control(code: usize) -> i32 {
     use windows::Win32::UI::WindowsAndMessaging::*;
     // SAFETY: finding and posting to another instance's window.
     unsafe {
+        // Pass on our right to set the foreground window (we were usually
+        // just started by the user), so the launcher can take keyboard focus.
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
         let msg = RegisterWindowMessageW(windows::core::w!("Liminal.Command"));
         match FindWindowW(taskbar::CLASS, windows::core::PCWSTR::null()) {
             Ok(h) if !h.is_invalid() => {

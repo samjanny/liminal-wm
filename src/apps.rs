@@ -118,7 +118,7 @@ pub fn scan_dirs(dirs: &[PathBuf]) -> Vec<AppEntry> {
         walk(d, 0, &mut v);
     }
     // Same name in user and common folders: keep one.
-    v.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    v.sort_by_key(|a| a.name.to_lowercase());
     v.dedup_by(|a, b| a.name.to_lowercase() == b.name.to_lowercase());
     v
 }
