@@ -56,7 +56,7 @@ BEGIN
       VALUE "FileDescription", "Liminal Window Manager - minimal desktop shell\0"
       VALUE "FileVersion", "{v}\0"
       VALUE "InternalName", "liminal\0"
-      VALUE "LegalCopyright", "Liminal contributors. MIT OR Apache-2.0\0"
+      VALUE "LegalCopyright", "Copyright (c) 2026 samjanny. MIT OR Apache-2.0\0"
       VALUE "OriginalFilename", "liminal.exe\0"
       VALUE "ProductName", "Liminal Window Manager\0"
       VALUE "ProductVersion", "{v}\0"
