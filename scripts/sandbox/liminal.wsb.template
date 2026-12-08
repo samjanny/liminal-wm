@@ -1,0 +1,35 @@
+<!--
+  Windows Sandbox configuration template for Liminal tests.
+  Invoke-SandboxRun.ps1 fills in the placeholders and writes the final .wsb
+  under sandbox-out\ (absolute host paths are required by Windows Sandbox).
+
+  - No network, no clipboard/printer/audio/video redirection, no vGPU
+    (deterministic software rendering), fixed memory.
+  - {{STAGE}}   -> C:\Liminal  read-only: liminal.exe, sample config, scripts.
+  - {{RESULTS}} -> C:\Results  writable: the only place the guest writes to.
+-->
+<Configuration>
+  <VGpu>Disable</VGpu>
+  <Networking>Disable</Networking>
+  <AudioInput>Disable</AudioInput>
+  <VideoInput>Disable</VideoInput>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <PrinterRedirection>Disable</PrinterRedirection>
+  <ProtectedClient>Disable</ProtectedClient>
+  <MemoryInMB>{{MEMORY_MB}}</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>{{STAGE}}</HostFolder>
+      <SandboxFolder>C:\Liminal</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{RESULTS}}</HostFolder>
+      <SandboxFolder>C:\Results</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\Liminal\scripts\sandbox\Run-InSandbox.ps1 -Scenario {{SCENARIO}} {{EXTRA}}</Command>
+  </LogonCommand>
+</Configuration>

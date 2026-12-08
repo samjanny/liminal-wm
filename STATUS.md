@@ -45,7 +45,7 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 | Idle behaviour | DONE: 0 context switches in 10 s idle before the launcher is used; launcher caret timer fixed |
 | Measurement script (`scripts/measure.ps1`) | DONE (session-level, locale-independent) |
 | Shell test script (`scripts/test-shell.ps1`) | WRITTEN, not yet run (needs Sandbox) |
-| Sandbox runner (`scripts/sandbox/`) | IN PROGRESS |
+| Sandbox runner (`scripts/sandbox/`: template, host orchestrator, guest runner) | WRITTEN; parses and compiles under PowerShell 5.1; not yet run (Sandbox not enabled) |
 | Benchmarks A/B (host, preliminary), C (Sandbox, preliminary) | TODO |
 | Docs (RESEARCH, ARCHITECTURE, COMPATIBILITY, BENCHMARKS, RECOVERY, KNOWN_LIMITATIONS, ROADMAP, README) | TODO |
 | Independent code review | TODO |
