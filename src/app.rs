@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::Graphics::Gdi::{MonitorFromWindow, UpdateWindow, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::System::Threading::INFINITE;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -347,11 +347,18 @@ fn startup() {
         a.tasks.set_active(fg);
         a.taskbar.update_status(&a.cfg);
         a.taskbar.schedule_clock(&a.cfg);
-        a.load_apps(false);
     });
+    // Paint now (posted messages would otherwise be handled before WM_PAINT),
+    // then signal readiness. The application list, needed only by the
+    // launcher, is loaded after that.
+    // SAFETY: our own windows; outside any state borrow.
+    unsafe {
+        let _ = UpdateWindow(desktop_hwnd);
+        let _ = UpdateWindow(taskbar_hwnd);
+    }
     if mode == Mode::Shell {
         shell::signal_shell_ready();
-        // Startup apps once the shell is visible (posted, so the first paint happens first).
+        // Startup apps once the shell is visible.
         // SAFETY: our own window.
         unsafe {
             let _ = PostMessageW(Some(taskbar_hwnd), WM_APP_STARTUP, WPARAM(0), LPARAM(0));
@@ -359,6 +366,8 @@ fn startup() {
     }
     flush();
     crate::log!("startup complete");
+    with(|a| a.load_apps(false));
+    flush();
 }
 
 fn install_winevent_hooks() {

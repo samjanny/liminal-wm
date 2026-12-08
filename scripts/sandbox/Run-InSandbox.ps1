@@ -12,11 +12,13 @@
     shell                test-shell.ps1 (Explorer stopped, Liminal shell)    -> N, C
     shell-noshellwindow  test-shell.ps1 with set_shell_window = false (no measurement)
     manual               only prepares the session; nothing is run
+    demo                 stops Explorer and leaves Liminal running as the shell
+                         for hands-on use; the sandbox stays open
   At the end C:\Results\done.json is written and, unless -KeepOpen, the
   sandbox shuts itself down (which discards it).
 #>
 param(
-    [Parameter(Mandatory)] [ValidateSet('baseline', 'preview', 'shell', 'shell-noshellwindow', 'manual')] [string]$Scenario,
+    [Parameter(Mandatory)] [ValidateSet('baseline', 'preview', 'shell', 'shell-noshellwindow', 'manual', 'demo')] [string]$Scenario,
     [int]$IdleSeconds = 30,
     [int]$Samples = 3,
     [int]$SettleSeconds = 45,
@@ -39,8 +41,9 @@ try {
 
     # Wait for the stock desktop, then let first-logon activity settle.
     [void](Wait-Until { [Liminal.Native]::FindClass('Shell_TrayWnd') -ne [IntPtr]::Zero } -TimeoutMs 120000)
-    Write-Host "desktop ready; settling $SettleSeconds s"
-    Start-Sleep -Seconds $SettleSeconds
+    $settle = if ($Scenario -eq 'demo') { 3 } else { $SettleSeconds }
+    Write-Host "desktop ready; settling $settle s"
+    Start-Sleep -Seconds $settle
 
     switch ($Scenario) {
         'baseline' {
@@ -65,6 +68,20 @@ try {
             Write-Host '  Stop-Process -Name explorer -Force; C:\Liminal\bin\liminal.exe --shell --log C:\Results\liminal.log'
             Write-Host '  (AutoRestartShell may restart Explorer; set HKLM Winlogon AutoRestartShell=0 first.)'
         }
+        'demo' {
+            # Same takeover as test-shell.ps1, then nothing else: the user
+            # tries Liminal by hand. Closing the Sandbox window discards it.
+            $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+            Set-ItemProperty -Path $wl -Name AutoRestartShell -Value 0 -Type DWord
+            Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
+            [void](Wait-Until { @(Get-Process explorer -ErrorAction SilentlyContinue).Count -eq 0 } -TimeoutMs 10000)
+            Start-Sleep -Seconds 2
+            $demoOut = Join-Path $Out 'demo'
+            New-Item -ItemType Directory -Force $demoOut | Out-Null
+            $cfg = Join-Path $Root 'config\liminal.toml'
+            Start-Process -FilePath $Exe -ArgumentList '--shell', '--config', "`"$cfg`"", '--log', "`"$(Join-Path $demoOut 'liminal.log')`""
+            Write-Host 'demo: Liminal started as the shell'
+        }
     }
     $status = 'completed'
 } catch {
@@ -73,5 +90,5 @@ try {
 } finally {
     Save-Json ([pscustomobject]@{ scenario = $Scenario; status = $status; started = $started.ToString('o'); finished = (Get-Date).ToString('o') }) (Join-Path $Out 'done.json')
     Stop-Transcript | Out-Null
-    if (-not $KeepOpen -and $Scenario -ne 'manual') { shutdown.exe /s /t 15 /c 'Liminal test finished' }
+    if (-not $KeepOpen -and $Scenario -notin @('manual', 'demo')) { shutdown.exe /s /t 15 /c 'Liminal test finished' }
 }

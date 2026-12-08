@@ -63,7 +63,7 @@ function Shot([string]$name) {
 }
 function Get-LiminalProcs { @(Get-ProcSnapshot | Where-Object { $_.Name -eq 'liminal.exe' }) }
 function Get-LiminalChild([int]$Parent) { @(Get-LiminalProcs | Where-Object { $_.ParentPid -eq $Parent }) | Select-Object -First 1 }
-function Get-ExcludedPids { @((Get-LiminalProcs | ForEach-Object { $_.Pid }) + $PID) }
+function Get-ExcludedPids { @(@(Get-LiminalProcs | ForEach-Object { $_.Pid }) + $PID) }
 
 function Get-NewWindow($Before, [int]$TimeoutMs = 15000) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -133,6 +133,29 @@ $pre = [pscustomobject]@{
     no_shell_window    = [bool]$NoShellWindow
 }
 
+# ================================================================ 0. control: packaged app with Explorer
+# Same launch path as later (liminal --exec), while Explorer is still the
+# shell: a failure without Explorer can then be attributed to its absence.
+function Test-SettingsOpens([string]$Name) {
+    $before = @($N::TopLevelWindows())
+    $code = Invoke-Exec 'ms-settings:'
+    $w = Get-NewWindow $before 20000
+    $title = if ($w -ne [IntPtr]::Zero) { $N::TitleOf($w) } else { '' }
+    $proc = ''
+    if ($w -ne [IntPtr]::Zero) { try { $proc = (Get-Process -Id $N::PidOf($w)).ProcessName } catch {} }
+    # An error box from the helper also is a new window: only the app counts.
+    $ok = $w -ne [IntPtr]::Zero -and $proc -ne 'liminal' -and $title -ne 'ms-settings:'
+    Add-Result $Name $(if ($ok) { 'passed' } else { 'failed' }) "helper exit $code; window '$title' ($proc)"
+    if ($w -ne [IntPtr]::Zero) { [void]$N::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+    Start-Sleep -Seconds 2
+    # Helpers left waiting on an error box, and the app itself.
+    Get-CimInstance Win32_Process -Filter "Name='liminal.exe'" | Where-Object { $_.CommandLine -match '--exec' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    return $ok
+}
+[void](Test-SettingsOpens 'control: Settings (UWP) opens while Explorer is the shell')
+
 # ================================================================ 1. stop Explorer
 try {
     Set-ItemProperty -Path $wl -Name AutoRestartShell -Value 0 -Type DWord
@@ -187,6 +210,11 @@ Add-Result 'shell: ready events signalled' $(if ($logText -match 'ready event .*
 Add-Result 'shell: startup apps runner (runonce /AlternateShellStartup)' $(if ($logText -match 'startup apps: .*-> true') { 'passed' } else { 'failed' })
 
 # ================================================================ 3. compatibility matrix
+# Processes present before the tests: anything else still running before the
+# C measurement was left behind by them (browsers keep background processes)
+# and is stopped, so that C differs from N by Liminal only.
+$session = [Liminal.Native]::CurrentSession()
+$pidsBeforeCompat = @(Get-ProcSnapshot -Session $session | ForEach-Object { $_.Pid })
 $apps = @(
     @{ name = 'Notepad'; file = 'notepad.exe' },
     @{ name = 'Command Prompt'; file = 'cmd.exe' },
@@ -201,6 +229,11 @@ $apps = @(
     @{ name = 'Paint'; file = 'mspaint.exe' },
     @{ name = 'Windows Terminal'; file = 'wt.exe' }
 )
+# StrictMode in Windows PowerShell 5.1 rejects reading a missing hashtable key
+# as a property: give every entry every optional key.
+foreach ($app in $apps) {
+    foreach ($k in 'params', 'uri', 'package', 'explorer') { if (-not $app.ContainsKey($k)) { $app[$k] = $null } }
+}
 foreach ($app in $apps) {
     $row = [ordered]@{ app = $app.name; file = $app.file; status = 'failed'; launched = $false; listed = $false; click_minimize = $false; click_restore = $false; maximize = $false; close = $false; removed = $false; ms_to_window = $null; process = ''; class = ''; note = '' }
     $missing = (-not $app.uri -and -not (Test-AppAvailable $app.file)) -or
@@ -258,6 +291,28 @@ foreach ($app in $apps) {
     Add-Result "compat: $($app.name)" $row.status $flags
 }
 Shot 'shell-after-compat'
+# A failed activation leaves the helper waiting on its error box.
+Get-CimInstance Win32_Process -Filter "Name='liminal.exe'" | Where-Object { $_.CommandLine -match '--exec' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+# Experiment: does ShellAppRuntime.exe (the shell-app host Windows ships for
+# custom shells) make packaged apps activate without Explorer?
+$settingsRow = @($compat | Where-Object { $_.app -eq 'Settings (UWP)' }) | Select-Object -First 1
+$sar = Join-Path $env:windir 'System32\ShellAppRuntime.exe'
+if (-not $settingsRow -or $settingsRow.status -eq 'passed') {
+    Add-Result 'experiment: Settings (UWP) after starting ShellAppRuntime.exe' 'not run' 'Settings did not fail without it'
+} elseif (-not (Test-Path $sar)) {
+    Add-Result 'experiment: Settings (UWP) after starting ShellAppRuntime.exe' unsupported 'ShellAppRuntime.exe not present in this image'
+} else {
+    $sarProc = Start-Process -FilePath $sar -PassThru
+    Start-Sleep -Seconds 5
+    $alive = -not $sarProc.HasExited
+    $ok = Test-SettingsOpens 'experiment: Settings (UWP) after starting ShellAppRuntime.exe'
+    Add-Result 'experiment: ShellAppRuntime.exe keeps running next to Liminal' $(if ($alive) { 'passed' } else { 'failed' }) $(if ($alive) { '' } else { "exited with $($sarProc.ExitCode)" })
+    Shot 'shell-shellappruntime'
+    Get-Process ShellAppRuntime -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+}
 
 # ================================================================ 4. keyboard and system
 $launcher = $N::FindClass('LiminalLauncher')
@@ -276,7 +331,7 @@ Test-LauncherKey 'keys: Win+R opens the launcher in command mode' @(0x5B, 0x52) 
 Test-LauncherKey 'keys: Alt+F1 opens the launcher' @(0x12, 0x70)
 
 # Alt+Tab between two windows
-$before = @($N::TopLevelWindows()); [void](Invoke-Exec 'notepad.exe'); $w1 = Get-NewWindow $before 10000
+$before = @($N::TopLevelWindows()); [void](Invoke-Exec 'powershell.exe'); $w1 = Get-NewWindow $before 10000
 $before = @($N::TopLevelWindows()); [void](Invoke-Exec 'cmd.exe'); $w2 = Get-NewWindow $before 10000
 if ($w1 -ne [IntPtr]::Zero -and $w2 -ne [IntPtr]::Zero) {
     [void]$N::SetForegroundWindow($w1); Start-Sleep -Milliseconds 500
@@ -316,8 +371,12 @@ $orig = $N::DisplayMode()
 $target = if ($orig[0] -ne 1280) { @(1280, 720) } else { @(1024, 768) }
 $mark = Get-LogLineCount $log
 $rc = $N::SetDisplayMode($target[0], $target[1])
+Start-Sleep -Milliseconds 500
+$now = $N::DisplayMode()
 if ($rc -ne 0) {
     Add-Result 'system: resolution change' unsupported "ChangeDisplaySettings returned $rc"
+} elseif ($now[0] -ne $target[0]) {
+    Add-Result 'system: resolution change' unsupported ("the display stayed at {0}x{1} (ChangeDisplaySettings reported success; the Sandbox display ignores mode changes)" -f $now[0], $now[1])
 } else {
     $placed = Wait-LogLine $log ('taskbar placed RECT \{ left: 0, top: \d+, right: ' + $target[0]) -From $mark -TimeoutMs 5000
     Start-Sleep -Milliseconds 500
@@ -348,6 +407,11 @@ $form.Close(); $form.Dispose(); Start-Sleep -Milliseconds 700
 Add-Result 'system: taskbar topmost again after fullscreen' $(if (($N::ExStyle($bar) -band 0x8) -ne 0) { 'passed' } else { 'failed' })
 
 # ================================================================ 5. idle measurement (C)
+$keep = @(@(Get-LiminalProcs | Where-Object { $_.ParentPid -eq $wd.Id -or $_.Pid -eq $wd.Id } | ForEach-Object { $_.Pid }) + $PID + $pidsBeforeCompat)
+$left = @(Get-ProcSnapshot -Session $session | Where-Object { $keep -notcontains $_.Pid -and $_.Name -ne 'conhost.exe' })
+$left | ForEach-Object { Stop-Process -Id $_.Pid -Force -ErrorAction SilentlyContinue }
+$leftNames = ($left | Group-Object Name | ForEach-Object { '{0} x{1}' -f $_.Name, $_.Count }) -join ', '
+Add-Result 'cleanup: processes left by the tests stopped before measuring C' passed $(if ($leftNames) { $leftNames } else { 'none' })
 if (-not $SkipMeasure) {
     & (Join-Path $PSScriptRoot 'measure.ps1') -Label 'C-liminal-shell' -OutFile (Join-Path $OutDir 'measure-C.json') -Samples $Samples -IdleSeconds $IdleSeconds -SettleSeconds 15
 }
@@ -379,7 +443,7 @@ if (-not $SkipCrashTests) {
 
     # c) deliberate exit: both processes end, no fallback
     Start-Process -FilePath $Exe -ArgumentList '--quit' -Wait
-    $ended = Wait-Until { (Get-LiminalProcs).Count -eq 0 } -TimeoutMs 8000
+    $ended = Wait-Until { @(Get-LiminalProcs).Count -eq 0 } -TimeoutMs 8000
     Start-Sleep -Seconds 2
     $noFallback = @(Get-Process explorer -ErrorAction SilentlyContinue).Count -eq 0
     Add-Result 'recovery: --quit ends shell and watchdog without fallback' $(if ($ended -and $noFallback) { 'passed' } else { 'failed' }) "watchdog exit code $(if ($wd.HasExited) { $wd.ExitCode } else { 'running' })"
@@ -402,7 +466,7 @@ $null = $wd.Handle # keep the handle so ExitCode is readable later
     Shot 'shell-fallback'
 } else {
     Start-Process -FilePath $Exe -ArgumentList '--quit' -Wait
-    [void](Wait-Until { (Get-LiminalProcs).Count -eq 0 } -TimeoutMs 8000)
+    [void](Wait-Until { @(Get-LiminalProcs).Count -eq 0 } -TimeoutMs 8000)
     Start-Process explorer.exe
 }
 

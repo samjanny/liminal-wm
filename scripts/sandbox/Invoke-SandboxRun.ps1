@@ -19,9 +19,10 @@
   .\scripts\sandbox\Invoke-SandboxRun.ps1 -Scenario all -Build
   .\scripts\sandbox\Invoke-SandboxRun.ps1 -Scenario shell -KeepOpen
   .\scripts\sandbox\Invoke-SandboxRun.ps1 -Scenario manual
+  .\scripts\sandbox\Invoke-SandboxRun.ps1 -Scenario demo     # Liminal as the shell, to try by hand
 #>
 param(
-    [ValidateSet('baseline', 'preview', 'shell', 'shell-noshellwindow', 'manual', 'all')] [string]$Scenario = 'all',
+    [ValidateSet('baseline', 'preview', 'shell', 'shell-noshellwindow', 'manual', 'demo', 'all')] [string]$Scenario = 'all',
     [switch]$Build,
     [int]$MemoryMB = 4096,
     [int]$IdleSeconds = 30,
@@ -82,7 +83,7 @@ foreach ($s in $list) {
     Set-Content -LiteralPath $wsbPath -Value $wsb -Encoding UTF8
     Write-Host "[$s] starting sandbox ($wsbPath)"
     Start-Process -FilePath $launcher -ArgumentList "`"$wsbPath`""
-    if ($s -eq 'manual') { Write-Host 'manual session started; results (if any) go to' $results; break }
+    if ($s -in @('manual', 'demo')) { Write-Host "$s session started (close the Sandbox window to end it); results (if any) go to" $results; break }
 
     $done = Join-Path $results 'done.json'
     $sw = [Diagnostics.Stopwatch]::StartNew()

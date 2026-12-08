@@ -81,7 +81,17 @@ if ($progman -ne [IntPtr]::Zero -and $iDesk -ge 0 -and $iDesk -lt $iProg) {
 # ---------------------------------------------------------------- test app appears
 $before = @($N::TopLevelWindows())
 $mark = Get-LogLineCount $log
-$app = Start-Process $TestApp -PassThru
+if (Get-Command $TestApp -ErrorAction SilentlyContinue) {
+    $app = Start-Process $TestApp -PassThru
+} else {
+    # Windows Sandbox images may lack Notepad: use a plain window owned by a
+    # separate process instead (a WinForms form hosted by Windows PowerShell).
+    # The first ShowWindow of a process started hidden is forced hidden
+    # (STARTUPINFO), hence show / hide / show.
+    Write-Host "$TestApp not found; using a WinForms test window"
+    $code = "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object System.Windows.Forms.Form; `$f.Text = 'Liminal test window'; `$f.Show(); `$f.Hide(); [System.Windows.Forms.Application]::Run(`$f)"
+    $app = Start-Process powershell.exe -ArgumentList '-NoProfile', '-Command', $code -WindowStyle Hidden -PassThru
+}
 $win = [IntPtr]::Zero
 [void](Wait-Until {
     foreach ($h in $N::TopLevelWindows()) {
