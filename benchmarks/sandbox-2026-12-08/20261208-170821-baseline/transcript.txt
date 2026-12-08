@@ -1,0 +1,28 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261208170832
+Username: 38AECFEC-2EB1-4\WDAGUtilityAccount
+RunAs User: 38AECFEC-2EB1-4\WDAGUtilityAccount
+Configuration Name: 
+Machine: 38AECFEC-2EB1-4 (Microsoft Windows NT 10.0.26100.0)
+Host Application: powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\Liminal\scripts\sandbox\Run-InSandbox.ps1 -Scenario baseline -IdleSeconds 30 -Samples 3
+Process ID: 5352
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+desktop ready; settling 45 s
+measure 'A-stock': session 1, settle 0 s, 3 x idle 30 s
+  sample 1: session private WS 295,67 MiB, commit 1330,98 MiB, available 2459,01 MiB, idle CPU 328,1 ms, switches 4332
+  sample 2: session private WS 294,32 MiB, commit 1321,74 MiB, available 2457 MiB, idle CPU 46,9 ms, switches 531
+  sample 3: session private WS 285,91 MiB, commit 1286,32 MiB, available 2482,11 MiB, idle CPU 687,5 ms, switches 4342
+written C:\Results\measure-A.json
+**********************
+Windows PowerShell transcript end
+End time: 20261208171059
+**********************

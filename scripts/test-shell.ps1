@@ -496,7 +496,7 @@ Save-Json ([pscustomobject]@{
         pre         = $pre
         exe_bytes   = (Get-Item $Exe).Length
         timings     = [pscustomobject]$timings
-        wakeups     = $stats
+        wakeups     = [string]$stats
         compat      = $compat.ToArray()
         results     = Get-Results
     }) (Join-Path $OutDir 'results.json')

@@ -1,0 +1,82 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261208174628
+Username: 38AECFEC-2EB1-4\WDAGUtilityAccount
+RunAs User: 38AECFEC-2EB1-4\WDAGUtilityAccount
+Configuration Name: 
+Machine: 38AECFEC-2EB1-4 (Microsoft Windows NT 10.0.26100.0)
+Host Application: powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\Liminal\scripts\sandbox\Run-InSandbox.ps1 -Scenario shell -IdleSeconds 30 -Samples 3
+Process ID: 6120
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+desktop ready; settling 45 s
+[passed     ] control: Settings (UWP) opens while Explorer is the shell  helper exit 0; window 'Impostazioni' (ApplicationFrameHost)
+[passed     ] setup: AutoRestartShell=0 (disposable session only)
+[passed     ] setup: Explorer stopped and stays stopped  GetShellWindow after: ''
+measure 'N-no-shell': session 1, settle 10 s, 3 x idle 30 s
+  sample 1: session private WS 282,24 MiB, commit 1346,77 MiB, available 2480,48 MiB, idle CPU 62,5 ms, switches 434
+  sample 2: session private WS 281,16 MiB, commit 1321,64 MiB, available 2498,77 MiB, idle CPU 31,2 ms, switches 352
+  sample 3: session private WS 281,12 MiB, commit 1312,96 MiB, available 2506,54 MiB, idle CPU 0 ms, switches 48
+written C:\Results\shell\measure-N.json
+[passed     ] shell: starts (watchdog + shell), desktop and taskbar visible  ready after ~316 ms
+[passed     ] shell: watchdog supervises a shell child  watchdog 6196, shell 1560
+[passed     ] shell: desktop registered as shell window (SetShellWindow)  GetShellWindow = 'LiminalDesktop'
+[passed     ] shell: taskman window registered (SetTaskmanWindow)
+[passed     ] shell: minimized windows hidden (ARW_HIDE)
+[passed     ] shell: work area excludes the taskbar
+[passed     ] shell: ready events signalled  ShellDesktopSwitchEvent=set true; msgina: ShellReadyEvent=not present; Global\\msgina: ShellReadyEvent=not present
+[passed     ] shell: startup apps runner (runonce /AlternateShellStartup)
+[unsupported] compat: Notepad  not installed in this image
+[passed     ] compat: Command Prompt  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 463ms
+[passed     ] compat: Windows PowerShell  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 383ms
+[passed     ] compat: Task Manager  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 1016ms
+[passed     ] compat: Control Panel  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 1434ms
+[passed     ] compat: Registry Editor  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 395ms
+[passed     ] compat: File Explorer (folder window)  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 789ms
+[passed     ] compat: Microsoft Edge  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 3557ms
+[failed     ] compat: Settings (UWP)  no window within 20 s (helper exit timeout)
+[unsupported] compat: Calculator (UWP)  not installed in this image
+[unsupported] compat: Paint  not installed in this image
+[unsupported] compat: Windows Terminal  not installed in this image
+[failed     ] experiment: Settings (UWP) after starting ShellAppRuntime.exe  helper exit timeout; window '' ()
+[failed     ] experiment: ShellAppRuntime.exe keeps running next to Liminal  exited with 2
+[passed     ] keys: Win opens the launcher (taskman window)  visible=True focus=True
+[passed     ] keys: Win+R opens the launcher in command mode  visible=True focus=True
+[passed     ] keys: Alt+F1 opens the launcher  visible=True focus=True
+[passed     ] keys: Alt+Tab switches windows  foreground 'ConsoleWindowClass'
+[passed     ] keys: Ctrl+Shift+Esc starts Task Manager
+[unsupported] keys: Win+E opens File Explorer  Explorer hotkey; not implemented by Liminal
+[unsupported] keys: volume keys  HSHELL_APPCOMMAND received; volume change not implemented (Explorer applies it)
+[not run    ] system: Ctrl+Alt+Del -> Task Manager  secure attention sequence cannot be synthesized; manual check (docs/RECOVERY.md)
+[not run    ] system: lock / unlock  manual check (locking a sandbox leaves it locked)
+[unsupported] system: sleep / resume  not available in Windows Sandbox
+[unsupported] system: multi-monitor  single virtual display in Windows Sandbox
+[not run    ] system: DPI change  needs sign-out or display settings UI; manual check
+[unsupported] system: resolution change  the display stayed at 1520x823 (ChangeDisplaySettings reported success; the Sandbox display ignores mode changes)
+[passed     ] system: fullscreen window covers the taskbar  log=True topmost=False z form=1 bar=2
+[passed     ] system: taskbar topmost again after fullscreen
+[passed     ] cleanup: processes left by the tests stopped before measuring C  rundll32.exe x3, msedge.exe x6
+measure 'C-liminal-shell': session 1, settle 15 s, 3 x idle 30 s
+  sample 1: session private WS 287,43 MiB, commit 1358,82 MiB, available 2451,94 MiB, idle CPU 218,8 ms, switches 923
+  sample 2: session private WS 287,02 MiB, commit 1351,33 MiB, available 2456,02 MiB, idle CPU 203,1 ms, switches 981
+  sample 3: session private WS 287,12 MiB, commit 1349,53 MiB, available 2460,48 MiB, idle CPU 375 ms, switches 1003
+written C:\Results\shell\measure-C.json
+[passed     ] recovery: killed shell is restarted by the watchdog  ~1664 ms (includes the 1.5 s restart delay)
+[passed     ] recovery: restarted shell does not rerun startup apps
+[passed     ] recovery: --restart restarts the shell  ~1050 ms
+[passed     ] recovery: --quit ends shell and watchdog without fallback  watchdog exit code 1
+[passed     ] recovery: 3 crashes in 60 s start the fallback shell (Explorer)  Shell_TrayWnd=True watchdog exited=True
+[passed     ] log: no BUG/panic lines
+
+results: C:\Results\shell\results.json (3 failed)
+**********************
+Windows PowerShell transcript end
+End time: 20261208175440
+**********************

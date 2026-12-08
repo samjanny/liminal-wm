@@ -1,0 +1,15 @@
+﻿{
+    "timestamp":  "2026-12-08T17:46:29.5992657+01:00",
+    "os_caption":  "Microsoft Windows 11 Enterprise",
+    "os_build":  "26100",
+    "os_version":  "10.0.26100",
+    "locale":  "it-IT",
+    "ram_bytes":  4293857280,
+    "logical_cpus":  16,
+    "model":  "Virtual Machine",
+    "is_sandbox":  true,
+    "powershell":  "5.1.26100.10068",
+    "elevated":  true,
+    "shell_window":  "Progman",
+    "explorer_count":  1
+}

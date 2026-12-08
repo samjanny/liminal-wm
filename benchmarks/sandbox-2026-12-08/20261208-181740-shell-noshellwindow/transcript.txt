@@ -1,0 +1,75 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261208181756
+Username: 38AECFEC-2EB1-4\WDAGUtilityAccount
+RunAs User: 38AECFEC-2EB1-4\WDAGUtilityAccount
+Configuration Name: 
+Machine: 38AECFEC-2EB1-4 (Microsoft Windows NT 10.0.26100.0)
+Host Application: powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\Liminal\scripts\sandbox\Run-InSandbox.ps1 -Scenario shell-noshellwindow -IdleSeconds 30 -Samples 3
+Process ID: 6124
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+desktop ready; settling 45 s
+[passed     ] control: Settings (UWP) opens while Explorer is the shell  helper exit 0; window 'Impostazioni' (ApplicationFrameHost)
+[passed     ] setup: AutoRestartShell=0 (disposable session only)
+[passed     ] setup: Explorer stopped and stays stopped  GetShellWindow after: ''
+[passed     ] shell: starts (watchdog + shell), desktop and taskbar visible  ready after ~202 ms
+[passed     ] shell: watchdog supervises a shell child  watchdog 1236, shell 1528
+[passed     ] shell: SetShellWindow skipped by configuration
+[passed     ] shell: taskman window registered (SetTaskmanWindow)
+[passed     ] shell: minimized windows hidden (ARW_HIDE)
+[passed     ] shell: work area excludes the taskbar
+[passed     ] shell: ready events signalled  ShellDesktopSwitchEvent=set true; msgina: ShellReadyEvent=not present; Global\\msgina: ShellReadyEvent=not present
+[passed     ] shell: startup apps runner (runonce /AlternateShellStartup)
+[unsupported] compat: Notepad  not installed in this image
+[passed     ] compat: Command Prompt  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 367ms
+[passed     ] compat: Windows PowerShell  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 409ms
+[passed     ] compat: Task Manager  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 800ms
+[passed     ] compat: Control Panel  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 1170ms
+[passed     ] compat: Registry Editor  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 353ms
+[passed     ] compat: File Explorer (folder window)  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 774ms
+[passed     ] compat: Microsoft Edge  launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 3716ms
+[failed     ] compat: Settings (UWP)  no window within 20 s (helper exit timeout)
+[unsupported] compat: Calculator (UWP)  not installed in this image
+[unsupported] compat: Paint  not installed in this image
+[unsupported] compat: Windows Terminal  not installed in this image
+[failed     ] keys: Win opens the launcher (taskman window)  visible=False focus=False
+[passed     ] keys: Win+R opens the launcher in command mode  visible=True focus=True
+[passed     ] keys: Alt+F1 opens the launcher  visible=True focus=True
+[passed     ] keys: Alt+Tab switches windows  foreground 'ConsoleWindowClass'
+[passed     ] keys: Ctrl+Shift+Esc starts Task Manager
+[unsupported] keys: Win+E opens File Explorer  Explorer hotkey; not implemented by Liminal
+[unsupported] keys: volume keys  HSHELL_APPCOMMAND received; volume change not implemented (Explorer applies it)
+[not run    ] system: Ctrl+Alt+Del -> Task Manager  secure attention sequence cannot be synthesized; manual check (docs/RECOVERY.md)
+[not run    ] system: lock / unlock  manual check (locking a sandbox leaves it locked)
+[unsupported] system: sleep / resume  not available in Windows Sandbox
+[unsupported] system: multi-monitor  single virtual display in Windows Sandbox
+[not run    ] system: DPI change  needs sign-out or display settings UI; manual check
+[unsupported] system: resolution change  the display stayed at 1520x823 (ChangeDisplaySettings reported success; the Sandbox display ignores mode changes)
+[passed     ] system: fullscreen window covers the taskbar  log=True topmost=False z form=1 bar=2
+[passed     ] system: taskbar topmost again after fullscreen
+[passed     ] experiment: ShellAppRuntime.exe keeps running next to Liminal  taskman window before: LiminalTaskbar (liminal), now: TaskmanWndClass (ShellAppRuntime)
+[passed     ] experiment: Settings (UWP) after starting ShellAppRuntime.exe  helper exit 0; window 'Impostazioni' (ApplicationFrameHost)
+[failed     ] experiment: Win key with ShellAppRuntime.exe running  visible=False focus=False
+[failed     ] experiment: Win key after ShellAppRuntime.exe was stopped  visible=False focus=False
+taskman window: none
+[passed     ] cleanup: processes left by the tests stopped before measuring C  rundll32.exe x3, msedge.exe x5, RuntimeBroker.exe x1, SearchHost.exe x1, msedgewebview2.exe x6
+[passed     ] recovery: killed shell is restarted by the watchdog  ~1698 ms (includes the 1.5 s restart delay)
+[passed     ] recovery: restarted shell does not rerun startup apps
+[passed     ] recovery: --restart restarts the shell  ~1057 ms
+[passed     ] recovery: --quit ends shell and watchdog without fallback  watchdog exit code 1
+[passed     ] recovery: 3 crashes in 60 s start the fallback shell (Explorer)  Shell_TrayWnd=True watchdog exited=True
+[passed     ] log: no BUG/panic lines
+
+results: C:\Results\shell-noshellwindow\results.json (4 failed)
+**********************
+Windows PowerShell transcript end
+End time: 20261208182143
+**********************

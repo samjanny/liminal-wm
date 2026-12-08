@@ -1,0 +1,474 @@
+{
+ "environment": {
+  "timestamp": "2026-12-08T18:18:42.7422580+01:00",
+  "os_caption": "Microsoft Windows 11 Enterprise",
+  "os_build": "26100",
+  "os_version": "10.0.26100",
+  "locale": "it-IT",
+  "ram_bytes": 4293857280,
+  "logical_cpus": 16,
+  "model": "Virtual Machine",
+  "is_sandbox": true,
+  "powershell": "5.1.26100.10068",
+  "elevated": true,
+  "shell_window": "Progman",
+  "explorer_count": 1
+ },
+ "pre": {
+  "shell_window_class": "Progman",
+  "explorer_processes": 1,
+  "auto_restart_shell": 1,
+  "winlogon_shell": "explorer.exe",
+  "shellappruntime": true,
+  "calculator_pkg": false,
+  "no_shell_window": true
+ },
+ "exe_bytes": 506368,
+ "timings": {
+  "shell_start_to_ready_ms": 202,
+  "crash_to_ready_ms": 1698,
+  "restart_to_ready_ms": 1057
+ },
+ "wakeups": "[ 129.154] [1528] dump: stats wakeups=570 messages=[0x200@LiminalTaskbar:189 0xf@LiminalTaskbar:133 0x60@SystemUserAdapterWindowClass:121 0xc029/code2:74 0xc029/code16:68 0xc029/code6:51 0xc029/code4:48 0x113/code1:32] winevents=[0x3:29 0x8017:28 0x8018:9 0x17:7 0x16:7]",
+ "compat": [
+  {
+   "app": "Notepad",
+   "file": "notepad.exe",
+   "status": "unsupported",
+   "launched": false,
+   "listed": false,
+   "click_minimize": false,
+   "click_restore": false,
+   "maximize": false,
+   "close": false,
+   "removed": false,
+   "ms_to_window": null,
+   "process": "",
+   "class": "",
+   "note": "not installed in this image"
+  },
+  {
+   "app": "Command Prompt",
+   "file": "cmd.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 367,
+   "process": "cmd",
+   "class": "ConsoleWindowClass",
+   "note": ""
+  },
+  {
+   "app": "Windows PowerShell",
+   "file": "powershell.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 409,
+   "process": "powershell",
+   "class": "ConsoleWindowClass",
+   "note": ""
+  },
+  {
+   "app": "Task Manager",
+   "file": "taskmgr.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 800,
+   "process": "Taskmgr",
+   "class": "TaskManagerWindow",
+   "note": ""
+  },
+  {
+   "app": "Control Panel",
+   "file": "control.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 1170,
+   "process": "explorer",
+   "class": "CabinetWClass",
+   "note": ""
+  },
+  {
+   "app": "Registry Editor",
+   "file": "regedit.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 353,
+   "process": "regedit",
+   "class": "RegEdit_RegEdit",
+   "note": ""
+  },
+  {
+   "app": "File Explorer (folder window)",
+   "file": "explorer.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 774,
+   "process": "explorer",
+   "class": "CabinetWClass",
+   "note": ""
+  },
+  {
+   "app": "Microsoft Edge",
+   "file": "msedge.exe",
+   "status": "passed",
+   "launched": true,
+   "listed": true,
+   "click_minimize": true,
+   "click_restore": true,
+   "maximize": true,
+   "close": true,
+   "removed": true,
+   "ms_to_window": 3716,
+   "process": "msedge",
+   "class": "Chrome_WidgetWin_1",
+   "note": ""
+  },
+  {
+   "app": "Settings (UWP)",
+   "file": "ms-settings:",
+   "status": "failed",
+   "launched": false,
+   "listed": false,
+   "click_minimize": false,
+   "click_restore": false,
+   "maximize": false,
+   "close": false,
+   "removed": false,
+   "ms_to_window": null,
+   "process": "",
+   "class": "",
+   "note": "no window within 20 s (helper exit timeout)"
+  },
+  {
+   "app": "Calculator (UWP)",
+   "file": "calc.exe",
+   "status": "unsupported",
+   "launched": false,
+   "listed": false,
+   "click_minimize": false,
+   "click_restore": false,
+   "maximize": false,
+   "close": false,
+   "removed": false,
+   "ms_to_window": null,
+   "process": "",
+   "class": "",
+   "note": "not installed in this image"
+  },
+  {
+   "app": "Paint",
+   "file": "mspaint.exe",
+   "status": "unsupported",
+   "launched": false,
+   "listed": false,
+   "click_minimize": false,
+   "click_restore": false,
+   "maximize": false,
+   "close": false,
+   "removed": false,
+   "ms_to_window": null,
+   "process": "",
+   "class": "",
+   "note": "not installed in this image"
+  },
+  {
+   "app": "Windows Terminal",
+   "file": "wt.exe",
+   "status": "unsupported",
+   "launched": false,
+   "listed": false,
+   "click_minimize": false,
+   "click_restore": false,
+   "maximize": false,
+   "close": false,
+   "removed": false,
+   "ms_to_window": null,
+   "process": "",
+   "class": "",
+   "note": "not installed in this image"
+  }
+ ],
+ "results": [
+  {
+   "test": "control: Settings (UWP) opens while Explorer is the shell",
+   "status": "passed",
+   "detail": "helper exit 0; window 'Impostazioni' (ApplicationFrameHost)"
+  },
+  {
+   "test": "setup: AutoRestartShell=0 (disposable session only)",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "setup: Explorer stopped and stays stopped",
+   "status": "passed",
+   "detail": "GetShellWindow after: ''"
+  },
+  {
+   "test": "shell: starts (watchdog + shell), desktop and taskbar visible",
+   "status": "passed",
+   "detail": "ready after ~202 ms"
+  },
+  {
+   "test": "shell: watchdog supervises a shell child",
+   "status": "passed",
+   "detail": "watchdog 1236, shell 1528"
+  },
+  {
+   "test": "shell: SetShellWindow skipped by configuration",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "shell: taskman window registered (SetTaskmanWindow)",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "shell: minimized windows hidden (ARW_HIDE)",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "shell: work area excludes the taskbar",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "shell: ready events signalled",
+   "status": "passed",
+   "detail": "ShellDesktopSwitchEvent=set true; msgina: ShellReadyEvent=not present; Global\\\\msgina: ShellReadyEvent=not present"
+  },
+  {
+   "test": "shell: startup apps runner (runonce /AlternateShellStartup)",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "compat: Notepad",
+   "status": "unsupported",
+   "detail": "not installed in this image"
+  },
+  {
+   "test": "compat: Command Prompt",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 367ms "
+  },
+  {
+   "test": "compat: Windows PowerShell",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 409ms "
+  },
+  {
+   "test": "compat: Task Manager",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 800ms "
+  },
+  {
+   "test": "compat: Control Panel",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 1170ms "
+  },
+  {
+   "test": "compat: Registry Editor",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 353ms "
+  },
+  {
+   "test": "compat: File Explorer (folder window)",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 774ms "
+  },
+  {
+   "test": "compat: Microsoft Edge",
+   "status": "passed",
+   "detail": "launched=True listed=True click-min=True click-restore=True max=True close=True removed=True 3716ms "
+  },
+  {
+   "test": "compat: Settings (UWP)",
+   "status": "failed",
+   "detail": "no window within 20 s (helper exit timeout)"
+  },
+  {
+   "test": "compat: Calculator (UWP)",
+   "status": "unsupported",
+   "detail": "not installed in this image"
+  },
+  {
+   "test": "compat: Paint",
+   "status": "unsupported",
+   "detail": "not installed in this image"
+  },
+  {
+   "test": "compat: Windows Terminal",
+   "status": "unsupported",
+   "detail": "not installed in this image"
+  },
+  {
+   "test": "keys: Win opens the launcher (taskman window)",
+   "status": "failed",
+   "detail": "visible=False focus=False"
+  },
+  {
+   "test": "keys: Win+R opens the launcher in command mode",
+   "status": "passed",
+   "detail": "visible=True focus=True"
+  },
+  {
+   "test": "keys: Alt+F1 opens the launcher",
+   "status": "passed",
+   "detail": "visible=True focus=True"
+  },
+  {
+   "test": "keys: Alt+Tab switches windows",
+   "status": "passed",
+   "detail": "foreground 'ConsoleWindowClass'"
+  },
+  {
+   "test": "keys: Ctrl+Shift+Esc starts Task Manager",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "keys: Win+E opens File Explorer",
+   "status": "unsupported",
+   "detail": "Explorer hotkey; not implemented by Liminal"
+  },
+  {
+   "test": "keys: volume keys",
+   "status": "unsupported",
+   "detail": "HSHELL_APPCOMMAND received; volume change not implemented (Explorer applies it)"
+  },
+  {
+   "test": "system: Ctrl+Alt+Del -> Task Manager",
+   "status": "not run",
+   "detail": "secure attention sequence cannot be synthesized; manual check (docs/RECOVERY.md)"
+  },
+  {
+   "test": "system: lock / unlock",
+   "status": "not run",
+   "detail": "manual check (locking a sandbox leaves it locked)"
+  },
+  {
+   "test": "system: sleep / resume",
+   "status": "unsupported",
+   "detail": "not available in Windows Sandbox"
+  },
+  {
+   "test": "system: multi-monitor",
+   "status": "unsupported",
+   "detail": "single virtual display in Windows Sandbox"
+  },
+  {
+   "test": "system: DPI change",
+   "status": "not run",
+   "detail": "needs sign-out or display settings UI; manual check"
+  },
+  {
+   "test": "system: resolution change",
+   "status": "unsupported",
+   "detail": "the display stayed at 1520x823 (ChangeDisplaySettings reported success; the Sandbox display ignores mode changes)"
+  },
+  {
+   "test": "system: fullscreen window covers the taskbar",
+   "status": "passed",
+   "detail": "log=True topmost=False z form=1 bar=2"
+  },
+  {
+   "test": "system: taskbar topmost again after fullscreen",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "experiment: ShellAppRuntime.exe keeps running next to Liminal",
+   "status": "passed",
+   "detail": "taskman window before: LiminalTaskbar (liminal), now: TaskmanWndClass (ShellAppRuntime)"
+  },
+  {
+   "test": "experiment: Settings (UWP) after starting ShellAppRuntime.exe",
+   "status": "passed",
+   "detail": "helper exit 0; window 'Impostazioni' (ApplicationFrameHost)"
+  },
+  {
+   "test": "experiment: Win key with ShellAppRuntime.exe running",
+   "status": "failed",
+   "detail": "visible=False focus=False"
+  },
+  {
+   "test": "experiment: Win key after ShellAppRuntime.exe was stopped",
+   "status": "failed",
+   "detail": "visible=False focus=False"
+  },
+  {
+   "test": "cleanup: processes left by the tests stopped before measuring C",
+   "status": "passed",
+   "detail": "rundll32.exe x3, msedge.exe x5, RuntimeBroker.exe x1, SearchHost.exe x1, msedgewebview2.exe x6"
+  },
+  {
+   "test": "recovery: killed shell is restarted by the watchdog",
+   "status": "passed",
+   "detail": "~1698 ms (includes the 1.5 s restart delay)"
+  },
+  {
+   "test": "recovery: restarted shell does not rerun startup apps",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "recovery: --restart restarts the shell",
+   "status": "passed",
+   "detail": "~1057 ms"
+  },
+  {
+   "test": "recovery: --quit ends shell and watchdog without fallback",
+   "status": "passed",
+   "detail": "watchdog exit code 1"
+  },
+  {
+   "test": "recovery: 3 crashes in 60 s start the fallback shell (Explorer)",
+   "status": "passed",
+   "detail": "Shell_TrayWnd=True watchdog exited=True"
+  },
+  {
+   "test": "log: no BUG/panic lines",
+   "status": "passed",
+   "detail": ""
+  }
+ ]
+}

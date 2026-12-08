@@ -1,6 +1,6 @@
 # STATUS - Liminal Window Manager, Phase 1 POC
 
-_Last update: 2026-12-08 17:00 (Europe/Rome)_
+_Last update: 2026-12-08 18:50 (Europe/Rome). Phase 1 complete; next step is the Hyper-V VM (Phase 2, docs/ROADMAP.md)._
 
 Resume protocol: read this file first, then `git log --oneline`. Do not redo
 items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
@@ -32,7 +32,12 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
   `SendInput`); since the VERSIONINFO resource (build.rs) builds survive.
   Wait a few seconds after a build before starting the exe (scan in progress
   gives "access denied").
-- Windows Sandbox: enabled by the user and rebooted (16:40); `WindowsSandbox.exe` present.
+- Windows Sandbox: enabled by the user and rebooted (16:40). Guest image:
+  Windows 11 Enterprise 26100 it-IT, 4 GB, no Notepad, Calculator, Paint or
+  Terminal. One sandbox at a time; a run takes 4-9 minutes.
+- Sandbox results: raw folders in `sandbox-out/results/` (ignored); the runs
+  cited by the docs are archived in `benchmarks/sandbox-2026-12-08/`
+  (`results.json` flattened, logs renamed `liminal-log.txt`).
 
 ## Progress
 | Area | State |
@@ -41,29 +46,35 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 | Rendering experiment GDI vs D2D (`experiments/render-probe`) | DONE: GDI chosen (1.5 vs 27.5 MiB private, `benchmarks/render-probe-raw.json`) |
 | Research (`docs/research/*.md`, summary in `docs/RESEARCH.md`) | DONE |
 | All modules (desktop, taskbar, launcher, shell duties, watchdog, helpers) | DONE: compile without warnings, clippy `-D warnings` clean, 50 unit tests pass |
-| Preview test on host (`scripts/test-preview.ps1`) | last run: 16 passed, 2 failed, 2 not run. Both failures fixed afterwards (launcher caret timer; test now measures idle after the foreground-flash timer ends); re-run pending |
+| Preview test (`scripts/test-preview.ps1`) | host: 16 passed, 2 failed (fixed), 2 not run; Sandbox: 21/21 passed |
 | Idle behaviour | DONE: 0 context switches in 10 s idle before the launcher is used; launcher caret timer fixed |
 | Measurement script (`scripts/measure.ps1`) | DONE (session-level, locale-independent) |
-| Shell test script (`scripts/test-shell.ps1`) | WRITTEN, not yet run (needs Sandbox) |
-| Sandbox runner (`scripts/sandbox/`: template, host orchestrator, guest runner) | WRITTEN; parses and compiles under PowerShell 5.1; not yet run (Sandbox not enabled) |
-| Benchmarks A, B, N, C (Sandbox, preliminary; host runs deferred to the Sandbox by user choice) | TODO: scripts ready, Sandbox not enabled |
-| Docs (RESEARCH, ARCHITECTURE, COMPATIBILITY, BENCHMARKS, RECOVERY, KNOWN_LIMITATIONS, ROADMAP, README) | DONE for what is measured; COMPATIBILITY section 2 and BENCHMARKS A/B/C/N wait for the Sandbox runs |
+| Shell test (`scripts/test-shell.ps1`) in the Sandbox | DONE: both variants (docs/COMPATIBILITY.md section 2). Fails only: Settings (UWP) without Explorer; Win key when `set_shell_window = false` |
+| Sandbox runner (`scripts/sandbox/`: template, host orchestrator, guest runner, `demo` scenario) | DONE |
+| Benchmarks A, B, N, C (Sandbox, preliminary) | DONE (docs/BENCHMARKS.md section 4); session savings need the VM |
+| Docs (RESEARCH, ARCHITECTURE, COMPATIBILITY, BENCHMARKS, RECOVERY, KNOWN_LIMITATIONS, ROADMAP, README) | DONE |
 | Independent code review | DONE: 6 findings and 6 nits fixed (see below); 50 unit tests |
-| Final feasibility report | TODO |
+| Final feasibility report | DONE: docs/FEASIBILITY.md |
 
-## Measured so far (host, preview mode, preliminary)
-- `liminal.exe` release: 504,320 bytes with the static CRT (390 KB before); imports only system DLLs.
+## Measured so far (preliminary)
+- Sandbox, shell mode: shell 1.46 MiB private WS / 1.98 MiB private bytes,
+  watchdog 0.92 / 1.29 MiB, 1 thread each, 0-1 context switches and 0 ms CPU
+  in 30 s idle; startup 66-109 ms (log); kill to ready 1.6-1.8 s; `--restart`
+  1.05-1.08 s. Explorer family in a fresh Sandbox session: 88-90 MiB private
+  WS plus 73-80 MiB of WebView2 processes.
+- `liminal.exe` release: 506,368 bytes (f8dbfd3) with the static CRT; imports only system DLLs.
 - Preview: private bytes ~1.9 MiB, private working set ~1.3-1.5 MiB, working set
   ~12-14 MiB, 4 threads, ~140 handles; startup to "startup complete" < 0.13 s
   (log timestamps).
 - Host Explorer family (11 processes) for reference: ~296 MiB private working
   set, 452 threads (single sample while the user was working).
 
-## Open questions / to verify in the Sandbox
-- UWP activation (Settings, Calculator) without Explorer; ShellAppRuntime.exe.
-- File Explorer as a file manager with and without `SetShellWindow`.
-- Win key via `SetTaskmanWindow`; Win+R; Alt+Tab; Ctrl+Shift+Esc; volume keys.
-- Watchdog recovery and fallback timings.
+## Open questions (answers so far in docs/RESEARCH.md section 12)
+- Packaged apps need `ShellAppRuntime.exe`, which exits with 2 when Liminal
+  holds the shell window; without the shell window the Win key does nothing.
+  Resolve in Phase 2 (options in docs/ROADMAP.md).
+- Per-user Shell value, welcome-screen wait, elevation (UIPI), lock, DPI,
+  multi-monitor, startup programs at logon: Hyper-V VM.
 
 ## Independent review (2026-12-08)
 Read-only reviewer; every finding verified against the code, then fixed:

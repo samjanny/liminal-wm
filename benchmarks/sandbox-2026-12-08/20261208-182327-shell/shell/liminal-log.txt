@@ -1,0 +1,389 @@
+[   0.004] [3976] watchdog: starting C:\Liminal\bin\liminal.exe --shell --no-watchdog --supervised --config C:\Results\shell\liminal.toml --log C:\Results\shell\liminal.log
+[   0.000] [7732] liminal 0.1.0 starting, mode Shell, config Some("C:\\Results\\shell\\liminal.toml")
+[   0.013] [7732] effect PlaceDesktop
+[   0.016] [7732] desktop placed 0,0 1520x823; below: ""
+[   0.022] [7732] ARW_HIDE: true
+[   0.025] [7732] SetShellWindow: true
+[   0.027] [7732] SetTaskmanWindow: true
+[   0.029] [7732] effect PlaceTaskbar
+[   0.035] [7732] work area RECT { left: 0, top: 0, right: 1520, bottom: 793 }: true
+[   0.040] [7732] taskbar placed RECT { left: 0, top: 793, right: 1520, bottom: 823 } (dpi 96)
+[   0.048] [7732] RegisterShellHookWindow: true
+[   0.051] [7732] hotkey Alt+F1 -> true
+[   0.053] [7732] hotkey Win+R -> true
+[   0.062] [7732] ready event "ShellDesktopSwitchEvent": set true
+[   0.068] [7732] ready event "msgina: ShellReadyEvent": not present
+[   0.074] [7732] ready event "Global\\msgina: ShellReadyEvent": not present
+[   0.079] [7732] startup complete
+[   0.095] [7732] apps: 35 entries from StartMenu
+[   0.121] [7732] list-apps helper started: true
+[   0.144] [7732] startup apps: "C:\Windows\System32\runonce.exe" /AlternateShellStartup -> true
+[   0.247] [7732] list-apps helper exited with 0
+[   0.250] [7732] apps: 39 entries from AppsFolder
+[   0.331] [7732] shellhook code 16 (0x4016c)
+[   0.368] [7732] shellhook code 16 (0x2023e)
+[   2.468] [7732] shellhook code 16 (0x4024a)
+[   2.496] [7732] tasks: 1 [0x4024a "C:\\Windows\\System32\\cmd.exe"]
+[   2.500] [7732] active 0x4024a
+[   2.502] [7732] title 0x4024a "C:\\Windows\\System32\\cmd.exe"
+[   2.519] [7732] title 0x4024a "Amministratore: C:\\Windows\\System32\\cmd.exe"
+[   3.128] [7732] dump: tasks=1 active=0x4024a fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=1851392 working_set=11268096 private_ws=1306624
+[   3.137] [7732] dump: stats wakeups=12 messages=[0xc029/code6:4 0xf@LiminalTaskbar:4 0x200@LiminalDesktop:3 0xc029/code16:3 0x8002@LiminalTaskbar:1 0xc029/code4:1 0xc15e/code4:1 0xc029/code1:1] winevents=[0x3:1]
+[   3.138] [7732] dump: button launcher 15,808
+[   3.141] [7732] dump: button 0x4024a 142,808
+[   3.143] [7732] dump: task 0x4024a minimized=false flashing=false icon=true "Amministratore: C:\\Windows\\System32\\cmd.exe"
+[   4.431] [7732] effect TaskClick(262730)
+[   4.434] [7732] effect Minimize(262730)
+[   4.444] [7732] minimized 0x4024a true
+[   4.468] [7732] active 0x0
+[   4.618] [7732] effect TaskClick(262730)
+[   4.621] [7732] effect Restore(262730)
+[   4.627] [7732] active 0x4024a
+[   4.633] [7732] minimized 0x4024a false
+[   5.765] [7732] tasks: 0 []
+[   6.324] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15187968 private_ws=1515520
+[   6.333] [7732] dump: stats wakeups=36 messages=[0x60@SystemUserAdapterWindowClass:12 0xf@LiminalTaskbar:11 0x200@LiminalTaskbar:8 0xc029/code4:5 0xc029/code6:4 0x200@LiminalDesktop:3 0xc029/code16:3 0xc15e/code4:2] winevents=[0x3:2 0x17:1 0x16:1]
+[   6.335] [7732] dump: button launcher 15,808
+[   7.710] [7732] shellhook code 16 (0x600ca)
+[   7.736] [7732] tasks: 1 [0x600ca "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"]
+[   7.739] [7732] active 0x600ca
+[   7.745] [7732] title 0x600ca "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+[   7.776] [7732] title 0x600ca "Windows PowerShell 5.1"
+[   8.372] [7732] dump: tasks=1 active=0x600ca fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15192064 private_ws=1515520
+[   8.381] [7732] dump: stats wakeups=47 messages=[0xf@LiminalTaskbar:16 0x60@SystemUserAdapterWindowClass:14 0x200@LiminalTaskbar:11 0xc029/code6:8 0xc029/code4:6 0xc029/code16:4 0x200@LiminalDesktop:3 0xc15e/code4:3] winevents=[0x3:3 0x17:1 0x16:1]
+[   8.383] [7732] dump: button launcher 15,808
+[   8.386] [7732] dump: button 0x600ca 142,808
+[   8.390] [7732] dump: task 0x600ca minimized=false flashing=false icon=true "Windows PowerShell 5.1"
+[   8.401] [7732] title 0x600ca "Administrator: Windows PowerShell 5.1"
+[   9.540] [7732] shellhook code 16 (0x30230)
+[   9.650] [7732] effect TaskClick(393418)
+[   9.653] [7732] effect Minimize(393418)
+[   9.663] [7732] minimized 0x600ca true
+[   9.667] [7732] active 0x0
+[   9.837] [7732] effect TaskClick(393418)
+[   9.840] [7732] effect Restore(393418)
+[   9.846] [7732] active 0x600ca
+[   9.853] [7732] minimized 0x600ca false
+[  10.983] [7732] tasks: 0 []
+[  11.638] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15192064 private_ws=1515520
+[  11.646] [7732] dump: stats wakeups=73 messages=[0x60@SystemUserAdapterWindowClass:23 0xf@LiminalTaskbar:23 0x200@LiminalTaskbar:19 0xc029/code4:10 0xc029/code6:9 0x113/code1:5 0xc029/code16:5 0xc15e/code4:4] winevents=[0x3:4 0x17:2 0x16:2]
+[  11.648] [7732] dump: button launcher 15,808
+[  13.063] [7732] shellhook code 16 (0x60160)
+[  13.130] [7732] shellhook code 16 (0x5017a)
+[  13.324] [7732] shellhook code 16 (0x2019c)
+[  13.587] [7732] tasks: 1 [0x60160 "Gestione attività"]
+[  13.590] [7732] active 0x60160
+[  14.088] [7732] dump: tasks=1 active=0x60160 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15200256 private_ws=1515520
+[  14.098] [7732] dump: stats wakeups=91 messages=[0x200@LiminalTaskbar:27 0xf@LiminalTaskbar:27 0x60@SystemUserAdapterWindowClass:25 0xc029/code4:11 0xc029/code6:10 0xc029/code16:8 0x113/code1:6 0xc15e/code4:5] winevents=[0x3:5 0x17:2 0x16:2]
+[  14.100] [7732] dump: button launcher 15,808
+[  14.103] [7732] dump: button 0x60160 142,808
+[  14.106] [7732] dump: task 0x60160 minimized=false flashing=false icon=true "Gestione attività"
+[  15.368] [7732] effect TaskClick(393568)
+[  15.370] [7732] effect Minimize(393568)
+[  15.391] [7732] minimized 0x60160 true
+[  15.397] [7732] active 0x0
+[  15.555] [7732] effect TaskClick(393568)
+[  15.558] [7732] effect Restore(393568)
+[  15.566] [7732] active 0x60160
+[  15.583] [7732] minimized 0x60160 false
+[  17.042] [7732] tasks: 0 []
+[  17.678] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15212544 private_ws=1523712
+[  17.687] [7732] dump: stats wakeups=128 messages=[0x200@LiminalTaskbar:45 0x60@SystemUserAdapterWindowClass:34 0xf@LiminalTaskbar:33 0xc029/code4:14 0xc029/code6:10 0x113/code1:8 0xc029/code2:8 0xc029/code16:8] winevents=[0x3:6 0x17:3 0x16:3]
+[  17.689] [7732] dump: button launcher 15,808
+[  19.280] [7732] shellhook code 16 (0x6017a)
+[  19.284] [7732] shellhook code 16 (0x40088)
+[  19.494] [7732] shellhook code 16 (0x4021a)
+[  19.559] [7732] shellhook code 16 (0x3020e)
+[  19.562] [7732] shellhook code 16 (0x60230)
+[  19.725] [7732] shellhook code 16 (0x60130)
+[  19.939] [7732] tasks: 1 [0x60130 "Pannello di controllo"]
+[  19.952] [7732] active 0x60130
+[  20.172] [7732] shellhook code 16 (0x40198)
+[  20.176] [7732] shellhook code 16 (0x401a0)
+[  20.523] [7732] dump: tasks=1 active=0x60130 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15237120 private_ws=1523712
+[  20.531] [7732] dump: stats wakeups=163 messages=[0x200@LiminalTaskbar:58 0xf@LiminalTaskbar:43 0x60@SystemUserAdapterWindowClass:36 0xc029/code16:16 0xc029/code6:16 0xc029/code4:15 0xc029/code2:12 0x113/code1:9] winevents=[0x3:7 0x17:3 0x16:3]
+[  20.533] [7732] dump: button launcher 15,808
+[  20.536] [7732] dump: button 0x60130 142,808
+[  20.538] [7732] dump: task 0x60130 minimized=false flashing=false icon=true "Pannello di controllo"
+[  21.805] [7732] effect TaskClick(393520)
+[  21.808] [7732] effect Minimize(393520)
+[  21.824] [7732] minimized 0x60130 true
+[  21.831] [7732] active 0x0
+[  21.993] [7732] effect TaskClick(393520)
+[  21.996] [7732] effect Restore(393520)
+[  22.004] [7732] active 0x60130
+[  22.024] [7732] minimized 0x60130 false
+[  23.152] [7732] tasks: 0 []
+[  23.178] [7732] shellhook code 16 (0x30174)
+[  23.181] [7732] shellhook code 16 (0x200fa)
+[  23.185] [7732] shellhook code 16 (0x20102)
+[  23.813] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15237120 private_ws=1523712
+[  23.821] [7732] dump: stats wakeups=194 messages=[0x200@LiminalTaskbar:69 0xf@LiminalTaskbar:50 0x60@SystemUserAdapterWindowClass:46 0xc029/code2:22 0xc029/code4:19 0xc029/code16:19 0xc029/code6:18 0x113/code1:11] winevents=[0x3:8 0x17:4 0x16:4]
+[  23.824] [7732] dump: button launcher 15,808
+[  25.255] [7732] shellhook code 16 (0x60194)
+[  25.258] [7732] tasks: 1 [0x60194 "Editor del Registro di sistema"]
+[  25.261] [7732] active 0x60194
+[  25.852] [7732] dump: tasks=1 active=0x60194 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15245312 private_ws=1523712
+[  25.861] [7732] dump: stats wakeups=203 messages=[0x200@LiminalTaskbar:73 0xf@LiminalTaskbar:53 0x60@SystemUserAdapterWindowClass:48 0xc029/code2:22 0xc029/code4:20 0xc029/code16:20 0xc029/code6:18 0x113/code1:12] winevents=[0x3:9 0x17:4 0x16:4]
+[  25.863] [7732] dump: button launcher 15,808
+[  25.865] [7732] dump: button 0x60194 142,808
+[  25.868] [7732] dump: task 0x60194 minimized=false flashing=false icon=true "Editor del Registro di sistema"
+[  27.150] [7732] effect TaskClick(393620)
+[  27.153] [7732] effect Minimize(393620)
+[  27.163] [7732] minimized 0x60194 true
+[  27.167] [7732] active 0x0
+[  27.337] [7732] effect TaskClick(393620)
+[  27.340] [7732] effect Restore(393620)
+[  27.347] [7732] active 0x60194
+[  27.352] [7732] minimized 0x60194 false
+[  28.467] [7732] tasks: 0 []
+[  29.038] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15245312 private_ws=1523712
+[  29.048] [7732] dump: stats wakeups=228 messages=[0x200@LiminalTaskbar:81 0xf@LiminalTaskbar:59 0x60@SystemUserAdapterWindowClass:56 0xc029/code2:26 0xc029/code4:24 0xc029/code16:20 0xc029/code6:18 0x113/code1:14] winevents=[0x3:10 0x17:5 0x16:5]
+[  29.050] [7732] dump: button launcher 15,808
+[  30.604] [7732] shellhook code 16 (0x70194)
+[  30.669] [7732] shellhook code 16 (0x6020a)
+[  30.672] [7732] shellhook code 16 (0x9017e)
+[  30.851] [7732] tasks: 1 [0x601d8 "Esplora file"]
+[  30.861] [7732] active 0x601d8
+[  30.937] [7732] title 0x601d8 "Windows - Esplora file"
+[  30.941] [7732] title 0x601d8 "Windows - Esplora file"
+[  30.948] [7732] title 0x601d8 "Windows - Esplora file"
+[  30.951] [7732] title 0x601d8 "Windows - Esplora file"
+[  30.957] [7732] title 0x601d8 "Windows - Esplora file"
+[  30.987] [7732] title 0x601d8 "Windows - Esplora file"
+[  30.991] [7732] title 0x601d8 "Windows - Esplora file"
+[  31.221] [7732] shellhook code 16 (0x40172)
+[  31.434] [7732] shellhook code 16 (0x601d8)
+[  31.489] [7732] shellhook code 16 (0x20118)
+[  33.509] [7732] dump: tasks=1 active=0x601d8 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2109440 working_set=15257600 private_ws=1523712
+[  33.520] [7732] dump: stats wakeups=262 messages=[0x200@LiminalTaskbar:97 0xf@LiminalTaskbar:67 0x60@SystemUserAdapterWindowClass:58 0xc029/code2:26 0xc029/code16:26 0xc029/code4:25 0xc029/code6:25 0x113/code1:16] winevents=[0x3:11 0x17:5 0x16:5]
+[  33.522] [7732] dump: button launcher 15,808
+[  33.525] [7732] dump: button 0x601d8 142,808
+[  33.529] [7732] dump: task 0x601d8 minimized=false flashing=false icon=true "Windows - Esplora file"
+[  34.774] [7732] effect TaskClick(393688)
+[  34.777] [7732] effect Minimize(393688)
+[  34.796] [7732] minimized 0x601d8 true
+[  34.803] [7732] active 0x0
+[  34.962] [7732] effect TaskClick(393688)
+[  34.964] [7732] effect Restore(393688)
+[  34.972] [7732] active 0x601d8
+[  34.987] [7732] minimized 0x601d8 false
+[  36.104] [7732] tasks: 0 []
+[  36.114] [7732] shellhook code 16 (0x4019a)
+[  36.119] [7732] shellhook code 16 (0x4012e)
+[  36.134] [7732] shellhook code 16 (0x4013c)
+[  36.137] [7732] shellhook code 16 (0x40170)
+[  36.140] [7732] shellhook code 16 (0x40192)
+[  36.142] [7732] shellhook code 16 (0x40176)
+[  36.764] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2179072 working_set=15327232 private_ws=1568768
+[  36.773] [7732] dump: stats wakeups=289 messages=[0x200@LiminalTaskbar:108 0xf@LiminalTaskbar:73 0x60@SystemUserAdapterWindowClass:68 0xc029/code2:37 0xc029/code16:32 0xc029/code4:28 0xc029/code6:27 0x113/code1:18] winevents=[0x3:12 0x17:6 0x16:6]
+[  36.775] [7732] dump: button launcher 15,808
+[  41.717] [7732] shellhook code 16 (0x5021a)
+[  41.915] [7732] shellhook code 16 (0x40186)
+[  42.412] [7732] shellhook code 16 (0x3010c)
+[  42.536] [7732] tasks: 1 [0x3010c "Senza titolo - Profilo 1 - Microsoft\u{200b} Edge"]
+[  42.540] [7732] active 0x3010c
+[  42.650] [7732] title 0x3010c "about:blank - Profilo 1 - Microsoft\u{200b} Edge"
+[  43.032] [7732] dump: tasks=1 active=0x3010c fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2179072 working_set=15343616 private_ws=1568768
+[  43.041] [7732] dump: stats wakeups=305 messages=[0x200@LiminalTaskbar:111 0xf@LiminalTaskbar:78 0x60@SystemUserAdapterWindowClass:70 0xc029/code2:40 0xc029/code16:35 0xc029/code4:29 0xc029/code6:29 0x113/code1:19] winevents=[0x3:13 0x17:6 0x16:6]
+[  43.044] [7732] dump: button launcher 15,808
+[  43.046] [7732] dump: button 0x3010c 142,808
+[  43.049] [7732] dump: task 0x3010c minimized=false flashing=false icon=true "about:blank - Profilo 1 - Microsoft\u{200b} Edge"
+[  44.305] [7732] effect TaskClick(196876)
+[  44.308] [7732] effect Minimize(196876)
+[  44.324] [7732] minimized 0x3010c true
+[  44.331] [7732] active 0x0
+[  44.493] [7732] effect TaskClick(196876)
+[  44.496] [7732] effect Restore(196876)
+[  44.502] [7732] active 0x3010c
+[  44.515] [7732] minimized 0x3010c false
+[  44.820] [7732] shellhook code 16 (0x50132)
+[  45.112] [7732] shellhook code 16 (0x800ec)
+[  45.637] [7732] tasks: 0 []
+[  46.316] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2179072 working_set=15343616 private_ws=1568768
+[  46.324] [7732] dump: stats wakeups=341 messages=[0x200@LiminalTaskbar:124 0xf@LiminalTaskbar:84 0x60@SystemUserAdapterWindowClass:78 0xc029/code2:48 0xc029/code16:37 0xc029/code4:32 0xc029/code6:29 0x113/code1:21] winevents=[0x3:14 0x17:7 0x16:7]
+[  46.326] [7732] dump: button launcher 15,808
+[  47.653] [7732] shellhook code 16 (0xa0210)
+[  47.839] [7732] shellhook code 16 (0x60132)
+[  48.361] [7732] shellhook code 16 (0x801a2)
+[  48.407] [7732] shellhook code 16 (0x90196)
+[  48.671] [7732] shellhook code 16 (0x9020a)
+[  93.394] [7732] shellhook code 16 (0xa0196)
+[  93.397] [7732] shellhook code 16 (0xa0196)
+[  93.445] [7732] tasks: 1 [0xa0196 "ms-settings:"]
+[  93.975] [7732] title 0xa0196 "ms-settings:"
+[  95.039] [7732] title 0xa0196 "ms-settings:"
+[  96.100] [7732] title 0xa0196 "ms-settings:"
+[  97.161] [7732] title 0xa0196 "ms-settings:"
+[  98.226] [7732] tasks: 0 []
+[  98.238] [7732] effect ToggleLauncher
+[  98.664] [7732] effect HideLauncher
+[  98.669] [7732] effect HideLauncher
+[  98.788] [7732] effect ShowLauncher { command: true }
+[  99.201] [7732] effect HideLauncher
+[  99.206] [7732] effect HideLauncher
+[  99.329] [7732] effect ToggleLauncher
+[  99.743] [7732] effect HideLauncher
+[  99.748] [7732] effect HideLauncher
+[ 100.031] [7732] shellhook code 16 (0x80088)
+[ 100.061] [7732] tasks: 1 [0x80088 "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"]
+[ 100.065] [7732] active 0x80088
+[ 100.070] [7732] title 0x80088 "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+[ 100.106] [7732] title 0x80088 "Windows PowerShell 5.1"
+[ 100.381] [7732] shellhook code 16 (0x80184)
+[ 100.394] [7732] active 0x80184
+[ 100.419] [7732] tasks: 2 [0x80088 "Windows PowerShell 5.1", 0x80184 "C:\\Windows\\System32\\cmd.exe"]
+[ 100.421] [7732] active 0x80184
+[ 100.424] [7732] title 0x80184 "C:\\Windows\\System32\\cmd.exe"
+[ 100.444] [7732] title 0x80184 "Amministratore: C:\\Windows\\System32\\cmd.exe"
+[ 100.558] [7732] active 0x80088
+[ 100.784] [7732] title 0x80088 "Administrator: Windows PowerShell 5.1"
+[ 101.061] [7732] active 0x80184
+[ 101.570] [7732] active 0x80088
+[ 102.391] [7732] tasks: 1 [0x80088* "Administrator: Windows PowerShell 5.1"]
+[ 102.396] [7732] tasks: 0 []
+[ 103.566] [7732] shellhook code 16 (0x80100)
+[ 103.604] [7732] shellhook code 16 (0x5011c)
+[ 108.773] [7732] appcommand 0xa
+[ 109.447] [7732] shellhook code 16 (0x90100)
+[ 109.450] [7732] shellhook code 16 (0x90100)
+[ 109.472] [7732] tasks: 1 [0x90100 "Liminal fullscreen probe"]
+[ 109.474] [7732] active 0x90100
+[ 109.476] [7732] fullscreen app on taskbar monitor: true (0x90100)
+[ 109.478] [7732] effect TaskbarZOrder
+[ 109.480] [7732] taskbar: behind fullscreen 0x90100: notopmost true insert-after true
+[ 109.507] [7732] fullscreen app on taskbar monitor: false (0x0)
+[ 109.510] [7732] effect TaskbarZOrder
+[ 109.516] [7732] fullscreen app on taskbar monitor: true (0x90100)
+[ 109.519] [7732] effect TaskbarZOrder
+[ 109.520] [7732] taskbar: behind fullscreen 0x90100: notopmost true insert-after true
+[ 111.056] [7732] tasks: 0 []
+[ 111.059] [7732] fullscreen app on taskbar monitor: false (0x0)
+[ 111.062] [7732] effect TaskbarZOrder
+[ 111.836] [7732] shellhook code 16 (0xd017e)
+[ 111.838] [7732] shellhook code 16 (0x70118)
+[ 117.694] [7732] shellhook code 16 (0x7010c)
+[ 162.705] [7732] shellhook code 16 (0xd0194)
+[ 162.708] [7732] shellhook code 16 (0xd0194)
+[ 162.754] [7732] tasks: 1 [0xd0194 "ms-settings:"]
+[ 163.292] [7732] title 0xd0194 "ms-settings:"
+[ 164.355] [7732] title 0xd0194 "ms-settings:"
+[ 165.419] [7732] title 0xd0194 "ms-settings:"
+[ 166.520] [7732] title 0xd0194 "ms-settings:"
+[ 167.585] [7732] title 0xd0194 "ms-settings:"
+[ 168.639] [7732] title 0xd0194 "ms-settings:"
+[ 168.975] [7732] tasks: 0 []
+[ 285.442] [7732] dump: tasks=0 active=0x0 fullscreen=0x0 apps=39 (AppsFolder) launcher_visible=false taskbar=RECT { left: 0, top: 793, right: 1520, bottom: 823 } private_bytes=2080768 working_set=15716352 private_ws=1536000
+[ 285.452] [7732] dump: stats wakeups=491 messages=[0x200@LiminalTaskbar:150 0xf@LiminalTaskbar:148 0x60@SystemUserAdapterWindowClass:117 0xc029/code2:62 0xc029/code6:57 0xc029/code16:55 0xc029/code4:46 0x113/code1:32] winevents=[0x3:22 0x17:7 0x16:7]
+[ 285.454] [7732] dump: button launcher 15,808
+[ 286.702] [3976] watchdog: child exited with 0xffffffff, ending=false, decision RestartLater
+[ 288.213] [3976] watchdog: starting C:\Liminal\bin\liminal.exe --shell --no-watchdog --supervised --config C:\Results\shell\liminal.toml --log C:\Results\shell\liminal.log --no-startup-apps
+[   0.000] [4848] liminal 0.1.0 starting, mode Shell, config Some("C:\\Results\\shell\\liminal.toml")
+[   0.017] [4848] effect PlaceDesktop
+[   0.025] [4848] desktop placed 0,0 1520x823; below: ""
+[   0.035] [4848] ARW_HIDE: true
+[   0.043] [4848] SetShellWindow: true
+[   0.047] [4848] SetTaskmanWindow: true
+[   0.053] [4848] effect PlaceTaskbar
+[   0.060] [4848] work area RECT { left: 0, top: 0, right: 1520, bottom: 793 }: true
+[   0.068] [4848] taskbar placed RECT { left: 0, top: 793, right: 1520, bottom: 823 } (dpi 96)
+[   0.078] [4848] RegisterShellHookWindow: true
+[   0.082] [4848] hotkey Alt+F1 -> true
+[   0.087] [4848] hotkey Win+R -> true
+[   0.098] [4848] ready event "ShellDesktopSwitchEvent": set true
+[   0.102] [4848] ready event "msgina: ShellReadyEvent": not present
+[   0.105] [4848] ready event "Global\\msgina: ShellReadyEvent": not present
+[   0.109] [4848] startup complete
+[   0.113] [4848] apps: 39 entries from AppsFolder
+[   0.146] [4848] list-apps helper started: true
+[   0.149] [4848] startup apps: skipped
+[   0.298] [4848] effect Quit(3)
+[   0.312] [4848] session settings reset (no ARW_HIDE, work area RECT { left: 0, top: 0, right: 1520, bottom: 823 })
+[   0.322] [4848] exit code 3
+[ 288.589] [3976] watchdog: child exited with 0x3, ending=false, decision RestartNow
+[ 288.593] [3976] watchdog: starting C:\Liminal\bin\liminal.exe --shell --no-watchdog --supervised --config C:\Results\shell\liminal.toml --log C:\Results\shell\liminal.log --no-startup-apps
+[   0.000] [6248] liminal 0.1.0 starting, mode Shell, config Some("C:\\Results\\shell\\liminal.toml")
+[   0.021] [6248] effect PlaceDesktop
+[   0.025] [6248] desktop placed 0,0 1520x823; below: ""
+[   0.033] [6248] ARW_HIDE: true
+[   0.037] [6248] SetShellWindow: true
+[   0.040] [6248] SetTaskmanWindow: true
+[   0.043] [6248] effect PlaceTaskbar
+[   0.054] [6248] work area RECT { left: 0, top: 0, right: 1520, bottom: 793 }: true
+[   0.062] [6248] taskbar placed RECT { left: 0, top: 793, right: 1520, bottom: 823 } (dpi 96)
+[   0.073] [6248] RegisterShellHookWindow: true
+[   0.076] [6248] hotkey Alt+F1 -> true
+[   0.080] [6248] hotkey Win+R -> true
+[   0.091] [6248] ready event "ShellDesktopSwitchEvent": set true
+[   0.096] [6248] ready event "msgina: ShellReadyEvent": not present
+[   0.100] [6248] ready event "Global\\msgina: ShellReadyEvent": not present
+[   0.103] [6248] startup complete
+[   0.107] [6248] apps: 39 entries from AppsFolder
+[   0.111] [6248] startup apps: skipped
+[   0.983] [6248] effect Quit(1)
+[   0.992] [6248] session settings reset (no ARW_HIDE, work area RECT { left: 0, top: 0, right: 1520, bottom: 823 })
+[   1.001] [6248] exit code 1
+[ 289.652] [3976] watchdog: child exited with 0x1, ending=false, decision Stop
+[ 289.655] [3976] session settings reset (no ARW_HIDE, work area RECT { left: 0, top: 0, right: 1520, bottom: 823 })
+[   0.004] [6688] watchdog: starting C:\Liminal\bin\liminal.exe --shell --no-watchdog --supervised --config C:\Results\shell\liminal.toml --log C:\Results\shell\liminal.log
+[   0.000] [7004] liminal 0.1.0 starting, mode Shell, config Some("C:\\Results\\shell\\liminal.toml")
+[   0.018] [7004] effect PlaceDesktop
+[   0.021] [7004] desktop placed 0,0 1520x823; below: ""
+[   0.028] [7004] ARW_HIDE: true
+[   0.031] [7004] SetShellWindow: true
+[   0.034] [7004] SetTaskmanWindow: true
+[   0.036] [7004] effect PlaceTaskbar
+[   0.044] [7004] work area RECT { left: 0, top: 0, right: 1520, bottom: 793 }: true
+[   0.051] [7004] taskbar placed RECT { left: 0, top: 793, right: 1520, bottom: 823 } (dpi 96)
+[   0.059] [7004] RegisterShellHookWindow: true
+[   0.062] [7004] hotkey Alt+F1 -> true
+[   0.069] [7004] hotkey Win+R -> true
+[   0.081] [7004] ready event "ShellDesktopSwitchEvent": set true
+[   0.084] [7004] ready event "msgina: ShellReadyEvent": not present
+[   0.088] [7004] ready event "Global\\msgina: ShellReadyEvent": not present
+[   0.091] [7004] startup complete
+[   0.094] [7004] apps: 39 entries from AppsFolder
+[   0.104] [7004] startup apps: "C:\Windows\System32\runonce.exe" /AlternateShellStartup -> true
+[   2.271] [6688] watchdog: child exited with 0xffffffff, ending=false, decision RestartLater
+[   3.786] [6688] watchdog: starting C:\Liminal\bin\liminal.exe --shell --no-watchdog --supervised --config C:\Results\shell\liminal.toml --log C:\Results\shell\liminal.log --no-startup-apps
+[   0.000] [4912] liminal 0.1.0 starting, mode Shell, config Some("C:\\Results\\shell\\liminal.toml")
+[   0.018] [4912] effect PlaceDesktop
+[   0.021] [4912] desktop placed 0,0 1520x823; below: ""
+[   0.028] [4912] ARW_HIDE: true
+[   0.031] [4912] SetShellWindow: true
+[   0.034] [4912] SetTaskmanWindow: true
+[   0.037] [4912] effect PlaceTaskbar
+[   0.041] [4912] work area RECT { left: 0, top: 0, right: 1520, bottom: 793 }: true
+[   0.047] [4912] taskbar placed RECT { left: 0, top: 793, right: 1520, bottom: 823 } (dpi 96)
+[   0.064] [4912] RegisterShellHookWindow: true
+[   0.069] [4912] hotkey Alt+F1 -> true
+[   0.075] [4912] hotkey Win+R -> true
+[   0.085] [4912] ready event "ShellDesktopSwitchEvent": set true
+[   0.089] [4912] ready event "msgina: ShellReadyEvent": not present
+[   0.092] [4912] ready event "Global\\msgina: ShellReadyEvent": not present
+[   0.096] [4912] startup complete
+[   0.099] [4912] apps: 39 entries from AppsFolder
+[   0.102] [4912] startup apps: skipped
+[   4.567] [6688] watchdog: child exited with 0xffffffff, ending=false, decision RestartLater
+[   6.080] [6688] watchdog: starting C:\Liminal\bin\liminal.exe --shell --no-watchdog --supervised --config C:\Results\shell\liminal.toml --log C:\Results\shell\liminal.log --no-startup-apps
+[   0.000] [4908] liminal 0.1.0 starting, mode Shell, config Some("C:\\Results\\shell\\liminal.toml")
+[   0.017] [4908] effect PlaceDesktop
+[   0.020] [4908] desktop placed 0,0 1520x823; below: ""
+[   0.027] [4908] ARW_HIDE: true
+[   0.030] [4908] SetShellWindow: true
+[   0.033] [4908] SetTaskmanWindow: true
+[   0.036] [4908] effect PlaceTaskbar
+[   0.039] [4908] work area RECT { left: 0, top: 0, right: 1520, bottom: 793 }: true
+[   0.046] [4908] taskbar placed RECT { left: 0, top: 793, right: 1520, bottom: 823 } (dpi 96)
+[   0.065] [4908] RegisterShellHookWindow: true
+[   0.070] [4908] hotkey Alt+F1 -> true
+[   0.076] [4908] hotkey Win+R -> true
+[   0.088] [4908] ready event "ShellDesktopSwitchEvent": set true
+[   0.092] [4908] ready event "msgina: ShellReadyEvent": not present
+[   0.096] [4908] ready event "Global\\msgina: ShellReadyEvent": not present
+[   0.100] [4908] startup complete
+[   0.103] [4908] apps: 39 entries from AppsFolder
+[   0.106] [4908] startup apps: skipped
+[   6.846] [6688] watchdog: child exited with 0xffffffff, ending=false, decision Fallback
+[   6.858] [6688] session settings reset (no ARW_HIDE, work area RECT { left: 0, top: 0, right: 1520, bottom: 823 })
+[   6.883] [6688] watchdog: fallback "explorer.exe" -> true

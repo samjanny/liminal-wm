@@ -164,16 +164,15 @@ Liminal's code is original; no code was copied from any of these projects.
 
 ## 12. Open questions
 
-To be answered by the Sandbox and Hyper-V VM runs (the list with test
-procedures is in `research/windows-shell-apis.md`, section 13):
+The list with test procedures is in `research/windows-shell-apis.md`,
+section 13. Answers from the Windows Sandbox runs of 2026-12-08 (build
+26100, Explorer stopped inside a running session; docs/COMPATIBILITY.md):
 
-1. Is the per-user `Shell` value honoured on build 26300?
-2. Do packaged apps activate without Explorer, and does `ShellAppRuntime.exe`
-   change that?
-3. Does the Win key reach a window registered with `SetTaskmanWindow`? Do
-   Ctrl+Shift+Esc and Alt+Tab work without Explorer?
-4. Can a non-elevated shell minimize and close elevated windows?
-5. How long does the welcome screen wait when the ready events are signalled,
-   and does userinit signal them itself?
-6. File Explorer windows with and without `SetShellWindow`: refresh, and
-   whether Explorer takes over the session.
+| # | Question | Answer so far |
+|---|---|---|
+| 1 | Is the per-user `Shell` value honoured on build 26300? | open (needs the VM: the Sandbox always logs on with Explorer) |
+| 2 | Do packaged apps activate without Explorer, and does `ShellAppRuntime.exe` change that? | no: Settings fails ("file system error", -2147219200) and opens while Explorer runs. With `ShellAppRuntime.exe` started it opens, but only if no other window is registered as the shell window (otherwise ShellAppRuntime exits with code 2) |
+| 3 | Does the Win key reach a window registered with `SetTaskmanWindow`? Ctrl+Shift+Esc, Alt+Tab? | yes, but only while a shell window is registered (`SetShellWindow`); without it the key does nothing. ShellAppRuntime registers its own taskman window. Ctrl+Shift+Esc and Alt+Tab work without Explorer |
+| 4 | Can a non-elevated shell minimize and close elevated windows? | open: in the Sandbox the test session, and so Liminal, ran elevated |
+| 5 | Welcome-screen wait with the ready events; does userinit signal them? | open (logon only, VM). `ShellDesktopSwitchEvent` exists in a running session and was set; the two `msgina` events do not exist on this build |
+| 6 | File Explorer windows with and without `SetShellWindow` | a folder window opens, works and closes in both cases and Explorer does not take over the session; automatic refresh not tested |

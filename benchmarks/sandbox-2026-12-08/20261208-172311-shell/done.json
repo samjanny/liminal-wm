@@ -1,0 +1,6 @@
+﻿{
+    "scenario":  "shell",
+    "status":  "error: The property \u0027Count\u0027 cannot be found on this object. Verify that the property exists.",
+    "started":  "2026-12-08T17:23:26.0508284+01:00",
+    "finished":  "2026-12-08T17:30:39.8649559+01:00"
+}

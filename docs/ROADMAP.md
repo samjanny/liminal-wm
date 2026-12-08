@@ -4,25 +4,17 @@ Each phase ends with measurements and a written go / no-go, like Phase 1.
 Items are ordered by how much they decide whether Liminal can be used as a
 daily shell, not by effort.
 
-## Phase 1: proof of concept (current)
-
-Done:
+## Phase 1: proof of concept (done)
 
 - Research on the Windows 11 shell and on existing alternative shells.
 - Desktop, taskbar, launcher, shell duties, watchdog, configuration.
 - Preview mode validated on a real desktop; idle behaviour measured.
 - Test and measurement scripts for preview, shell mode and Windows Sandbox.
-
-Still open in Phase 1:
-
-1. Run every Sandbox scenario (`scripts/sandbox/Invoke-SandboxRun.ps1
-   -Scenario all`) and record the results in docs/COMPATIBILITY.md and
-   docs/BENCHMARKS.md.
-2. Answer the open questions in docs/RESEARCH.md section 12, above all:
-   packaged-app activation without Explorer, the Win key through
-   `SetTaskmanWindow`, File Explorer with and without `SetShellWindow`.
-3. Fix what those runs find; independent code review.
-4. Final feasibility report.
+- Independent code review; findings fixed.
+- Windows Sandbox runs of every scenario (stock, preview, no shell, Liminal
+  as the shell with and without `SetShellWindow`), recorded in
+  docs/COMPATIBILITY.md and docs/BENCHMARKS.md; feasibility report in
+  docs/FEASIBILITY.md.
 
 ## Phase 2: measured shell replacement in a VM
 
@@ -35,8 +27,15 @@ Still open in Phase 1:
   detect memory, handle or GDI leaks.
 - Applications that the Sandbox cannot test: Firefox, Chrome, VS Code,
   Windows Terminal, Office if available; elevated windows.
-- Packaged apps: test `ShellAppRuntime.exe`
-  (`EnableUniversalAppsForCustomShell`) if they do not activate.
+- Packaged apps: they do not activate without Explorer; `ShellAppRuntime.exe`
+  fixes that when no shell window is registered, at the cost of the Windows
+  key. Options to test: start ShellAppRuntime first and register Liminal's
+  shell window afterwards; keep no shell window and watch only the Windows
+  key with a narrow low-level keyboard hook; the Winlogon
+  `EnableUniversalAppsForCustomShell` path, where userinit starts
+  ShellAppRuntime itself.
+- Elevation: run the shell unelevated (the Sandbox session was elevated) and
+  check minimize, maximize and close on elevated windows.
 
 ## Phase 3: the gaps that block daily use
 

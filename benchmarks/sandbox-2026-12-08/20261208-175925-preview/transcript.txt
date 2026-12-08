@@ -1,0 +1,52 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261208175938
+Username: 38AECFEC-2EB1-4\WDAGUtilityAccount
+RunAs User: 38AECFEC-2EB1-4\WDAGUtilityAccount
+Configuration Name: 
+Machine: 38AECFEC-2EB1-4 (Microsoft Windows NT 10.0.26100.0)
+Host Application: powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\Liminal\scripts\sandbox\Run-InSandbox.ps1 -Scenario preview -IdleSeconds 30 -Samples 3
+Process ID: 5008
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+desktop ready; settling 45 s
+[passed     ] start: taskbar visible  startup-complete after ~371 ms (includes polling granularity 100 ms)
+[passed     ] start: desktop window visible
+[passed     ] appbar: work area excludes the taskbar  work area 0,0-1520,745; bar 0,745-1520,775
+[passed     ] desktop: above Explorer desktop (Progman)  z 44 < 46
+notepad.exe not found; using a WinForms test window
+[passed     ] task: new window listed  0x401f2 "Liminal test window" (WindowsForms10.Window.8.app.0.3654718_r8_ad1)
+[passed     ] task: active marker follows foreground
+[passed     ] window: minimize reflected
+[passed     ] window: restore reflected
+[passed     ] window: maximize stays inside the work area  window -8,-8-1528,753; work area 0,0-1520,745
+[passed     ] task: title change (Unicode) reflected
+[passed     ] fullscreen: taskbar steps behind a fullscreen window  z form=5 bar=6
+[passed     ] fullscreen: taskbar topmost again afterwards
+[passed     ] task: closed window removed
+[passed     ] launcher: --toggle-launcher opens it  foreground=True
+[passed     ] launcher: closes
+[passed     ] launcher: Alt+F1 hotkey opens it with focus
+[passed     ] launcher: Esc closes it
+[passed     ] idle: no polling  4 context switches, 0 ms CPU in 30 s
+[passed     ] exit: --quit exits with 0
+[passed     ] exit: work area restored
+[passed     ] log: no BUG/panic lines
+
+results: C:\Results\preview\results.json (0 failed)
+measure 'B-explorer-plus-preview': session 1, settle 10 s, 3 x idle 30 s
+  sample 1: session private WS 377,28 MiB, commit 1451,66 MiB, available 2348,67 MiB, idle CPU 500 ms, switches 1883
+  sample 2: session private WS 375,73 MiB, commit 1445,51 MiB, available 2352,86 MiB, idle CPU 453,1 ms, switches 1220
+  sample 3: session private WS 374,7 MiB, commit 1436,92 MiB, available 2361,02 MiB, idle CPU 453,1 ms, switches 1106
+written C:\Results\measure-B.json
+**********************
+Windows PowerShell transcript end
+End time: 20261208180313
+**********************

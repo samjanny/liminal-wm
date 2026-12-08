@@ -19,6 +19,7 @@ $bad = 0
 foreach ($f in $files) {
     $path = Join-Path $repo $f
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+    if ($f -match '\.(png|jpg|jpeg|gif|ico|bmp)$') { continue } # binary
     $text = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
     $line = 1
     for ($i = 0; $i -lt $text.Length; $i++) {

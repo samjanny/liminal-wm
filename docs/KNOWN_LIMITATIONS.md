@@ -26,28 +26,49 @@ what is not yet verified, and the risks of using it as a shell.
   installer, auto-update. The UI text is English only (day and month names in
   the clock are localized).
 
-## Not yet verified (pending the Sandbox and VM runs)
+## Found in the Windows Sandbox runs
 
-- Activation of **packaged (UWP/MSIX) apps** such as Settings and Calculator
-  without Explorer. Research suggests they may stop at the splash screen; the
-  candidate remedy is `ShellAppRuntime.exe` (docs/RESEARCH.md).
+- **Packaged (UWP/MSIX) apps do not start without Explorer.** Settings
+  failed with "file system error" (-2147219200) in every valid run with
+  Explorer stopped, and opened through the same launch path while Explorer
+  was running. Starting `ShellAppRuntime.exe` (part of Windows) made Settings
+  open, but only with `[shell] set_shell_window = false`: with Liminal's
+  desktop registered as the shell window, ShellAppRuntime exits with code 2.
+  Liminal does not start ShellAppRuntime yet.
+- **The Windows key needs the shell window.** With `set_shell_window = false`
+  the key does nothing although Liminal is the taskman window
+  (`SetTaskmanWindow` succeeds). ShellAppRuntime also registers its own
+  taskman window, and after it exits no taskman window is left. So today the
+  configuration that allows packaged apps loses the Windows key (Win+R and
+  Alt+F1 still work), and the default configuration keeps the key but
+  cannot start packaged apps.
+- **Browsers keep running in the background** after their last window closes
+  (Edge kept five processes and about 50 MiB). This is the browser's own
+  setting, not something the shell controls; Explorer behaves the same.
+
+## Not yet verified (pending the VM runs)
+
 - **Per-user Shell value** (`HKCU\...\Winlogon\Shell`) on build 26300: recent
   `userinit.exe` builds read the registry directly; whether the per-user value
   is honoured is unconfirmed. The machine-wide value is known to work.
-- Win key through `SetTaskmanWindow`, Ctrl+Shift+Esc, Alt+Tab, lock/unlock,
-  sleep/resume, DPI and resolution changes, multi-monitor, in shell mode.
-- **Elevated windows.** Liminal runs without elevation; User Interface
+- Lock/unlock, Ctrl+Alt+Del, sleep/resume, DPI and resolution changes and
+  multi-monitor in shell mode (the Sandbox cannot test them: its display
+  ignores mode changes and it has one display and no sleep).
+- **Elevated windows.** Liminal normally runs without elevation (in the
+  Sandbox it ran elevated, so this was not tested); User Interface
   Privilege Isolation blocks posting `WM_SYSCOMMAND` to windows of elevated
   processes, so minimize/maximize/close from the taskbar may silently fail for
   them. Activation should still work.
-- Startup programs through `runonce.exe /AlternateShellStartup` (Run and
-  RunOnce keys, Startup folders).
+- Startup programs: the Sandbox showed `runonce.exe /AlternateShellStartup`
+  started once per session and not again after a shell restart; that it
+  runs the Run and RunOnce keys and the Startup folders at logon needs the
+  VM.
 - **File Explorer windows and `SetShellWindow`.** Other shells report that
   registering a shell window breaks File Explorer's automatic refresh (its
-  change-notification server is looked up through the shell window), while not
-  registering one may let `explorer.exe` start the whole Explorer shell when
-  a folder is opened. `[shell] set_shell_window` chooses; the Sandbox test runs
-  both variants.
+  change-notification server is looked up through the shell window). In the
+  Sandbox a folder window opened, worked and closed in both variants, and
+  Explorer did not take over the session in either; automatic refresh was
+  not tested.
 
 ## Behaviour to be aware of
 

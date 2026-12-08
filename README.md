@@ -9,11 +9,14 @@ Windows itself is unchanged: the kernel, drivers, services, the window
 manager in user32/win32k and the DWM compositor keep doing their work.
 Liminal only provides what the user sees around the application windows.
 
-**Status: Phase 1 proof of concept.** Preview mode works next to Explorer and
-has been tested on a real desktop. Shell mode (Explorer not running) is
-implemented but has not yet been validated; see [STATUS.md](STATUS.md) and
-[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). Do not use it as the shell of
-an account you depend on.
+**Status: Phase 1 proof of concept, complete.** Preview mode works next to
+Explorer and has been tested on a real desktop. Shell mode (Explorer not
+running) has been tested in Windows Sandbox: Win32 applications, the
+taskbar, the launcher, keyboard shortcuts and crash recovery work; packaged
+(Store) apps such as Settings do not start yet, and there is no tray. It has
+not yet replaced Explorer at logon. See [docs/FEASIBILITY.md](docs/FEASIBILITY.md),
+[STATUS.md](STATUS.md) and [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+Do not use it as the shell of an account you depend on.
 
 ## What it has
 
@@ -93,21 +96,26 @@ default is used for the faulty key.
 
 ## Measured so far
 
-Preview mode on the development machine (Windows 11 Pro build 26300, in
-normal use), preliminary:
+Liminal as the shell in Windows Sandbox (Windows 11 build 26100, 4 GB),
+compared with the Explorer shell family in a fresh session of the same
+image; preliminary:
 
-| | Liminal | Explorer (explorer.exe alone) |
+| | Liminal (shell + watchdog) | Explorer family (explorer.exe, StartMenuExperienceHost, SearchHost, ShellHost) |
 |---|---|---|
-| Private memory (private bytes) | 1.9 MiB | 366-395 MiB |
-| Private working set | 1.4 MiB | 132-166 MiB |
-| Threads | 4 | 196-231 |
-| Idle wakeups | none in 10 s (the clock once a minute) | |
-| Startup | about 0.1 s | |
+| Private working set | 1.5 + 0.9 MiB | 88-90 MiB, plus 73-80 MiB in six WebView2 processes started by SearchHost |
+| Private memory (private bytes) | 2.0 + 1.3 MiB | |
+| Threads | 1 + 1 | 82-149, plus 133-141 in WebView2 |
+| Idle activity in 30 s | 0-1 context switches, 0 ms CPU | explorer.exe alone: 91-1050 context switches, up to 203 ms CPU |
+| Startup | 66-109 ms to a painted desktop and taskbar | |
 
-These are not savings: replacing Explorer does not remove every process of
-the shell family, and some of the cost moves elsewhere. Session-level
-comparisons (stock shell, Liminal as shell, no shell) are prepared and wait
-for the Sandbox and VM runs. Method and every number in
+On the development machine after a working day, explorer.exe alone held
+132-166 MiB private working set.
+
+These are not yet session savings: stopping Explorer inside a running
+session leaves the search host and its WebView2 processes resident, so the
+session totals with Explorer, with Liminal and with no shell were within
+15 MiB of each other in the Sandbox. What is saved when Explorer never starts
+needs a logon-time test in a VM. Method and every number in
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Documentation
@@ -122,6 +130,7 @@ for the Sandbox and VM runs. Method and every number in
 | [docs/RECOVERY.md](docs/RECOVERY.md) | safe use of shell mode and how to recover |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | what is missing or unverified |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | next phases |
+| [docs/FEASIBILITY.md](docs/FEASIBILITY.md) | Phase 1 conclusion: what was shown, what is missing, recommendation |
 
 ## Tests
 

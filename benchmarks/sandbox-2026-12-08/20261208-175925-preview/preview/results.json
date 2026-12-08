@@ -1,0 +1,142 @@
+{
+ "environment": {
+  "timestamp": "2026-12-08T18:00:24.9968431+01:00",
+  "os_caption": "Microsoft Windows 11 Enterprise",
+  "os_build": "26100",
+  "os_version": "10.0.26100",
+  "locale": "it-IT",
+  "ram_bytes": 4293857280,
+  "logical_cpus": 16,
+  "model": "Virtual Machine",
+  "is_sandbox": true,
+  "powershell": "5.1.26100.10068",
+  "elevated": true,
+  "shell_window": "Progman",
+  "explorer_count": 1
+ },
+ "exe": "C:\\Liminal\\bin\\liminal.exe",
+ "exe_bytes": 506368,
+ "startup_ms_upper_bound": 371,
+ "idle": {
+  "seconds": 30,
+  "cpu_ms": 0,
+  "cycles": 4898179,
+  "context_switches": 4,
+  "private_ws_mib": 1.54,
+  "working_set_mib": 15.3,
+  "private_bytes_mib": 2.12,
+  "threads": 6,
+  "handles": 186,
+  "gdi": 25,
+  "user": 19,
+  "sources_before": "wakeups=79 messages=[0x60@SystemUserAdapterWindowClass:21 0xf@LiminalTaskbar:20 0x200@LiminalDesktop:20 0xc029/code16:13 0xc029/code4:10 0xc029/code6:10 0x8001@LiminalTaskbar:9 0xc029/code2:7] winevents=[0x3:5 0x16:1 0x17:1]",
+  "sources_after": "wakeups=81 messages=[0xf@LiminalTaskbar:21 0x60@SystemUserAdapterWindowClass:21 0x200@LiminalDesktop:20 0xc029/code16:13 0xc029/code4:10 0xc029/code6:10 0x8001@LiminalTaskbar:9 0xc029/code2:7] winevents=[0x3:5 0x16:1 0x17:1]"
+ },
+ "results": [
+  {
+   "test": "start: taskbar visible",
+   "status": "passed",
+   "detail": "startup-complete after ~371 ms (includes polling granularity 100 ms)"
+  },
+  {
+   "test": "start: desktop window visible",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "appbar: work area excludes the taskbar",
+   "status": "passed",
+   "detail": "work area 0,0-1520,745; bar 0,745-1520,775"
+  },
+  {
+   "test": "desktop: above Explorer desktop (Progman)",
+   "status": "passed",
+   "detail": "z 44 < 46"
+  },
+  {
+   "test": "task: new window listed",
+   "status": "passed",
+   "detail": "0x401f2 \"Liminal test window\" (WindowsForms10.Window.8.app.0.3654718_r8_ad1)"
+  },
+  {
+   "test": "task: active marker follows foreground",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "window: minimize reflected",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "window: restore reflected",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "window: maximize stays inside the work area",
+   "status": "passed",
+   "detail": "window -8,-8-1528,753; work area 0,0-1520,745"
+  },
+  {
+   "test": "task: title change (Unicode) reflected",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "fullscreen: taskbar steps behind a fullscreen window",
+   "status": "passed",
+   "detail": "z form=5 bar=6"
+  },
+  {
+   "test": "fullscreen: taskbar topmost again afterwards",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "task: closed window removed",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "launcher: --toggle-launcher opens it",
+   "status": "passed",
+   "detail": "foreground=True"
+  },
+  {
+   "test": "launcher: closes",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "launcher: Alt+F1 hotkey opens it with focus",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "launcher: Esc closes it",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "idle: no polling",
+   "status": "passed",
+   "detail": "4 context switches, 0 ms CPU in 30 s"
+  },
+  {
+   "test": "exit: --quit exits with 0",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "exit: work area restored",
+   "status": "passed",
+   "detail": ""
+  },
+  {
+   "test": "log: no BUG/panic lines",
+   "status": "passed",
+   "detail": ""
+  }
+ ]
+}

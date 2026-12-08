@@ -250,8 +250,8 @@ $idle = [pscustomobject]@{
     gdi = $s1.GdiObjects
     user = $s1.UserObjects
     # Cumulative wakeup sources before/after the idle window (see app.rs Stats).
-    sources_before = if ($statLines.Count -ge 1) { $statLines[0] } else { $null }
-    sources_after = if ($statLines.Count -ge 2) { $statLines[1] } else { $null }
+    sources_before = if ($statLines.Count -ge 1) { [string]$statLines[0] } else { $null }
+    sources_after = if ($statLines.Count -ge 2) { [string]$statLines[1] } else { $null }
 }
 # Without user activity only the per-minute clock tick wakes Liminal. On a
 # desktop in use, other windows' title/focus changes are legitimate events,
