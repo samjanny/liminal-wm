@@ -546,7 +546,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
         }
         if msg == command && msg != 0 {
             match wp.0 {
-                app::CMD_QUIT => app::post(Effect::Quit(app::EXIT_OK)),
+                // In shell mode exit with 1: winlogon's AutoRestartShell does
+                // not relaunch a shell that exits with 1 (no watchdog case).
+                app::CMD_QUIT => {
+                    let shell = app::with(|a| a.mode == Mode::Shell).unwrap_or(false);
+                    app::post(Effect::Quit(if shell { app::EXIT_SHELL_QUIT } else { app::EXIT_OK }))
+                }
+                app::CMD_RESTART => app::post(Effect::Quit(app::EXIT_RESTART)),
                 app::CMD_TOGGLE_LAUNCHER => app::post(Effect::ToggleLauncher),
                 app::CMD_RELOAD => app::post(Effect::Reload),
                 app::CMD_DUMP => {

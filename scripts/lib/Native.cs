@@ -30,6 +30,7 @@ namespace Liminal
         public long UserTime100ns;
         public long KernelTime100ns;
         public long ContextSwitches;     // sum over current threads
+        public Dictionary<long, long> ThreadSwitches = new Dictionary<long, long>(); // tid -> switches
         public long PageFaults;
         public long CreateTime;          // FILETIME
         public int GdiObjects = -1;      // -1 = not accessible
@@ -107,8 +108,12 @@ namespace Liminal
                     long cs = 0;
                     for (int t = 0; t < pi.Threads; t++)
                     {
-                        // SYSTEM_THREAD_INFORMATION is 0x50 bytes; ContextSwitches at 0x40.
-                        cs += (uint)Marshal.ReadInt32(p, 0x100 + t * 0x50 + 0x40);
+                        // SYSTEM_THREAD_INFORMATION is 0x50 bytes; ContextSwitches at 0x40,
+                        // ClientId.UniqueThread at 0x30.
+                        long sw = (uint)Marshal.ReadInt32(p, 0x100 + t * 0x50 + 0x40);
+                        long tid = Marshal.ReadInt64(p, 0x100 + t * 0x50 + 0x30);
+                        cs += sw;
+                        pi.ThreadSwitches[tid] = sw;
                     }
                     pi.ContextSwitches = cs;
                     if (withGui && pi.Pid != 0)
@@ -177,6 +182,19 @@ namespace Liminal
             }
             finally { Marshal.FreeHGlobal(buf); }
             return rows;
+        }
+
+        /// Context switches between two snapshots of one process, per thread:
+        /// threads that exited are ignored, new threads count from zero.
+        public static long SwitchDelta(ProcInfo before, ProcInfo after)
+        {
+            long d = 0;
+            foreach (var kv in after.ThreadSwitches)
+            {
+                long old;
+                d += before.ThreadSwitches.TryGetValue(kv.Key, out old) ? Math.Max(0, kv.Value - old) : kv.Value;
+            }
+            return d;
         }
 
         // ------------------------------------------------------------ system memory
@@ -295,6 +313,41 @@ namespace Liminal
         {
             var l = TopLevelWindows();
             return l.IndexOf(h);
+        }
+
+        // ------------------------------------------------------------ display
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct DEVMODE
+        {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+            public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+            public int dmFields;
+            public int dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+            public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+            public short dmLogPixels;
+            public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+            public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+        }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string dev, int mode, ref DEVMODE dm);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref DEVMODE dm, int flags);
+
+        /// Current primary display mode as {width, height}.
+        public static int[] DisplayMode()
+        {
+            var dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+            EnumDisplaySettingsW(null, -1, ref dm);
+            return new int[] { dm.dmPelsWidth, dm.dmPelsHeight };
+        }
+
+        /// Changes the primary display resolution for this session only
+        /// (flags 0 = not written to the registry). Returns DISP_CHANGE_* (0 = ok).
+        public static int SetDisplayMode(int w, int h)
+        {
+            var dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+            EnumDisplaySettingsW(null, -1, ref dm);
+            dm.dmPelsWidth = w; dm.dmPelsHeight = h; dm.dmFields = 0x80000 | 0x100000;
+            return ChangeDisplaySettingsW(ref dm, 0);
         }
 
         // ------------------------------------------------------------ input

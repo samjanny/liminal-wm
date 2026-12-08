@@ -42,7 +42,7 @@ usage:
   liminal --shell [--config FILE] [--log FILE] [--no-watchdog] [--force]
       Run as the session shell (only for a session without Explorer:
       a VM or Windows Sandbox; see docs/RECOVERY.md).
-  liminal --quit | --toggle-launcher | --reload | --dump
+  liminal --quit | --restart | --toggle-launcher | --reload | --dump
       Control the running instance.
   liminal --version | --help
 
@@ -68,6 +68,7 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
     let mut watchdog = true;
     let mut force = false;
     let mut startup_apps = true;
+    let mut supervised = false;
     let mut it = args.iter();
     let value = |it: &mut std::slice::Iter<String>, flag: &str| it.next().cloned().ok_or(format!("{flag} needs a value"));
     while let Some(a) = it.next() {
@@ -78,11 +79,13 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
             "--log" => log_path = Some(PathBuf::from(value(&mut it, a)?)),
             "--no-watchdog" => watchdog = false,
             "--no-startup-apps" => startup_apps = false,
+            "--supervised" => supervised = true,
             "--force" => force = true,
             "--quit" => return Ok(Command::Control(app::CMD_QUIT)),
             "--toggle-launcher" => return Ok(Command::Control(app::CMD_TOGGLE_LAUNCHER)),
             "--reload" => return Ok(Command::Control(app::CMD_RELOAD)),
             "--dump" => return Ok(Command::Control(app::CMD_DUMP)),
+            "--restart" => return Ok(Command::Control(app::CMD_RESTART)),
             "--help" | "-h" | "/?" => return Ok(Command::Help),
             "--version" | "-V" => return Ok(Command::Version),
             "--list-apps" => return Ok(Command::ListApps(PathBuf::from(value(&mut it, a)?))),
@@ -103,7 +106,7 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
     }
     let mode = mode.unwrap_or(app::Mode::Preview);
     Ok(Command::Run {
-        opts: app::Options { mode, config_path, log_path, run_startup_apps: startup_apps },
+        opts: app::Options { mode, config_path, log_path, run_startup_apps: startup_apps, supervised },
         watchdog: watchdog && mode == app::Mode::Shell,
         force,
     })
@@ -144,6 +147,17 @@ fn send_control(code: usize) -> i32 {
             }
         }
     }
+}
+
+fn relaunch(args: &[String]) {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let mut cmd = win::quote_arg(&exe.to_string_lossy());
+    for a in args {
+        cmd.push(' ');
+        cmd.push_str(&win::quote_arg(a));
+    }
+    let r = launch::spawn(&cmd, windows::Win32::System::Threading::PROCESS_CREATION_FLAGS(0), false);
+    crate::log!("relaunch {cmd} -> {:?}", r.is_ok());
 }
 
 fn main() {
@@ -197,7 +211,16 @@ fn main() {
                 }
                 watchdog::run(&fwd, &loaded.config.shell_fallback)
             } else {
-                app::run(opts)
+                let supervised = opts.supervised;
+                let code = app::run(opts);
+                if code == app::EXIT_RESTART && !supervised {
+                    // No watchdog: relaunch ourselves with the same arguments
+                    // (app::run has released the single-instance mutex).
+                    relaunch(&args);
+                    app::EXIT_OK
+                } else {
+                    code
+                }
             }
         }
     };

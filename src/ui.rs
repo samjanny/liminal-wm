@@ -10,7 +10,7 @@ use crate::app::{self, Effect, Mode};
 use crate::launch::ExecRequest;
 use crate::shell::PowerAction;
 use crate::tasks::{hwnd, Hwnd};
-use crate::win::wide;
+use crate::win::{self, wide};
 
 enum Entry<'a> {
     Item(u32, &'a str, bool), // id, label, enabled
@@ -117,7 +117,9 @@ pub fn desktop_menu(pt: POINT) {
         ID_LAUNCHER => Some(Effect::ShowLauncher { command: false }),
         ID_RUN => Some(Effect::ShowLauncher { command: true }),
         ID_TERMINAL => Some(exec("cmd.exe", "")),
-        ID_FILES => Some(exec("explorer.exe", "")),
+        // Always with a folder: explorer.exe without arguments in a session
+        // without a shell window can start the whole Explorer shell.
+        ID_FILES => Some(exec("explorer.exe", &win::quote_arg(&std::env::var("USERPROFILE").unwrap_or_else(|_| "C:\\".into())))),
         ID_TASKMGR => Some(exec("taskmgr.exe", "")),
         ID_SETTINGS => Some(exec("ms-settings:", "")),
         ID_EDIT_CONFIG => edit_config_effect(),

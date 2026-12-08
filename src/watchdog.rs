@@ -9,6 +9,7 @@
 //! Child exit codes:
 //! * 0 / 1 (deliberate exit), 4 (already running), 5 (refused): stop supervising;
 //! * 3 (restart requested): restart immediately, without startup apps;
+//! * 6 (window creation failed): start the fallback at once;
 //! * anything else (crash, kill): restart after a short delay; after
 //!   `MAX_CRASHES` within `CRASH_WINDOW`, start the fallback (Explorer by
 //!   default) and stop.
@@ -50,6 +51,7 @@ pub fn decide(exit_code: u32, recent_crashes: usize, session_ending: bool) -> De
     match exit_code as i32 {
         0 | 1 | app::EXIT_ALREADY_RUNNING | app::EXIT_REFUSED => Decision::Stop,
         app::EXIT_RESTART => Decision::RestartNow,
+        app::EXIT_INIT_FAILED => Decision::Fallback,
         _ if recent_crashes >= MAX_CRASHES => Decision::Fallback,
         _ => Decision::RestartLater,
     }
@@ -104,7 +106,7 @@ pub fn run(forward_args: &[String], fallback: &str) -> i32 {
             None,
         );
     }
-    let base = format!("{} --shell --no-watchdog", quote_arg(&exe.to_string_lossy()));
+    let base = format!("{} --shell --no-watchdog --supervised", quote_arg(&exe.to_string_lossy()));
     let extra: String = forward_args.iter().map(|a| format!(" {}", quote_arg(a))).collect();
     let mut crashes: Vec<Instant> = Vec::new();
     let mut first = true;
@@ -125,7 +127,7 @@ pub fn run(forward_args: &[String], fallback: &str) -> i32 {
         let ending = ENDING.load(Ordering::Acquire);
         let now = Instant::now();
         crashes.retain(|t| now.duration_since(*t) < CRASH_WINDOW);
-        let is_crash = !matches!(code as i32, 0 | 1 | 3 | 4 | 5);
+        let is_crash = !matches!(code as i32, 0 | 1 | 3 | 4 | 5 | 6);
         if is_crash {
             crashes.push(now);
         }
@@ -218,5 +220,6 @@ mod tests {
         assert_eq!(decide(0xC000_0005, 1, true), Decision::Stop);
         assert_eq!(decide(3, 0, true), Decision::Stop);
         assert_eq!(decide(4, 0, false), Decision::Stop);
+        assert_eq!(decide(6, 0, false), Decision::Fallback);
     }
 }

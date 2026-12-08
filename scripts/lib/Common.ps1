@@ -77,8 +77,8 @@ function Get-ProcDelta {
             pid                = $a.Pid
             cpu_ms             = [math]::Round((($a.UserTime100ns + $a.KernelTime100ns) - ($b.UserTime100ns + $b.KernelTime100ns)) / 10000.0, 2)
             cycles             = $a.CycleTime - $b.CycleTime
-            context_switches   = $a.ContextSwitches - $b.ContextSwitches
-            switches_per_sec   = [math]::Round(($a.ContextSwitches - $b.ContextSwitches) / $Seconds, 2)
+            context_switches   = [Liminal.Native]::SwitchDelta($b, $a)
+            switches_per_sec   = [math]::Round([Liminal.Native]::SwitchDelta($b, $a) / $Seconds, 2)
             private_ws         = $a.PrivateWorkingSet
             working_set        = $a.WorkingSet
             private_bytes      = $a.PrivateBytes
@@ -91,6 +91,14 @@ function Get-ProcDelta {
 }
 
 function ConvertTo-MiB([long]$b) { return [math]::Round($b / 1MB, 2) }
+
+# Sum of a numeric property (Measure-Object returns no Sum for empty input
+# under strict mode).
+function Get-Sum($Items, [string]$Property) {
+    $t = 0.0
+    foreach ($i in @($Items)) { if ($null -ne $i) { $t += [double]$i.$Property } }
+    return $t
+}
 
 function Save-Json($Object, [string]$Path) {
     $Object | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Path -Encoding UTF8
@@ -110,6 +118,7 @@ function Get-EnvironmentInfo {
         model          = $cs.Model
         is_sandbox     = ($env:USERNAME -eq 'WDAGUtilityAccount')
         powershell     = $PSVersionTable.PSVersion.ToString()
+        elevated       = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
         shell_window   = [Liminal.Native]::ClassOf([Liminal.Native]::GetShellWindow())
         explorer_count = @(Get-Process explorer -ErrorAction SilentlyContinue).Count
     }

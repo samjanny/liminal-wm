@@ -41,6 +41,8 @@ pub struct Options {
     pub config_path: Option<PathBuf>,
     pub log_path: Option<PathBuf>,
     pub run_startup_apps: bool,
+    /// Started by the watchdog: it handles EXIT_RESTART (otherwise we relaunch ourselves).
+    pub supervised: bool,
 }
 
 /// Exit codes understood by the watchdog.
@@ -49,6 +51,8 @@ pub const EXIT_OK: i32 = 0;
 /// relaunch a shell that exits with 1 (see docs/RESEARCH.md).
 pub const EXIT_SHELL_QUIT: i32 = 1;
 pub const EXIT_RESTART: i32 = 3;
+/// Window creation failed: the watchdog starts the fallback shell at once.
+pub const EXIT_INIT_FAILED: i32 = 6;
 pub const EXIT_ALREADY_RUNNING: i32 = 4;
 pub const EXIT_REFUSED: i32 = 5;
 
@@ -63,6 +67,7 @@ pub const CMD_QUIT: usize = 1;
 pub const CMD_TOGGLE_LAUNCHER: usize = 2;
 pub const CMD_RELOAD: usize = 3;
 pub const CMD_DUMP: usize = 4;
+pub const CMD_RESTART: usize = 5;
 
 #[derive(Debug, Clone)]
 pub enum Effect {
@@ -225,21 +230,21 @@ pub fn run(opts: Options) -> i32 {
         Ok(d) => d,
         Err(e) => {
             ui::error_box(&format!("Cannot create the desktop window: {e}"));
-            return 1;
+            return EXIT_INIT_FAILED;
         }
     };
     let bar = match taskbar::Taskbar::create(hinst, &cfg) {
         Ok(t) => t,
         Err(e) => {
             ui::error_box(&format!("Cannot create the taskbar: {e}"));
-            return 1;
+            return EXIT_INIT_FAILED;
         }
     };
     let launch = match launcher::Launcher::create(hinst, &cfg) {
         Ok(l) => l,
         Err(e) => {
             ui::error_box(&format!("Cannot create the launcher: {e}"));
-            return 1;
+            return EXIT_INIT_FAILED;
         }
     };
 
