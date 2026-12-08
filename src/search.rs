@@ -93,12 +93,13 @@ mod tests {
 
     #[test]
     fn prefix_beats_substring_beats_fuzzy() {
-        let n = names(&["Notepad++", "Notepad", "Windows Notepad Helper", "Network Tool Pad"]);
+        let n = names(&["Notepad++", "Notepad", "Windows Notepad Helper", "Note-taking pad", "Network Tool"]);
         let r = rank("notepad", &n);
         assert_eq!(n[r[0]], "notepad");
         assert_eq!(n[r[1]], "notepad++");
         assert_eq!(n[r[2]], "windows notepad helper");
-        assert_eq!(r.len(), 4); // "network tool pad" matches as a subsequence
+        assert_eq!(n[r[3]], "note-taking pad"); // ordered subsequence
+        assert_eq!(r.len(), 4); // "network tool" does not match
     }
 
     #[test]

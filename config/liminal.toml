@@ -42,6 +42,9 @@ include_packaged_apps = true  # list Store/MSIX apps via a short-lived helper pr
 run_startup_apps = true       # Run keys + Startup folders, honouring Task Manager's enable/disable
 win_key_opens_launcher = true # low-level keyboard hook watching only the Windows key
 fallback = "explorer.exe"     # started by the watchdog after repeated crashes
+# Register the desktop as the system "shell window" (SetShellWindow). Needed by
+# some apps that look for it; reported to break File Explorer auto-refresh.
+set_shell_window = true
 
 [debug]
 log_file = ""                 # e.g. "%TEMP%\\liminal.log"

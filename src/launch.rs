@@ -230,7 +230,7 @@ pub fn run_list_apps_helper(out: &Path) -> i32 {
                     lines.push('\n');
                     count += 1;
                 }
-                if hr != windows::Win32::Foundation::S_OK || fetched == 0 {
+                if hr.is_err() || fetched == 0 || (fetched as usize) < batch.len() {
                     break;
                 }
             }

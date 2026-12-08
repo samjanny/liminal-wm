@@ -4,7 +4,6 @@
 //! Every `unsafe` block here wraps a single API call whose preconditions are
 //! met locally (valid pointers to stack/heap buffers we own, handles we own).
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::*;
 
@@ -18,6 +17,7 @@ pub fn wide_os(s: &std::ffi::OsStr) -> Vec<u16> {
     s.encode_wide().chain(std::iter::once(0)).collect()
 }
 
+#[cfg(test)]
 /// String from a UTF-16 buffer, stopping at the first NUL. Invalid surrogates
 /// become U+FFFD rather than failing (window titles can contain anything).
 pub fn from_wide(buf: &[u16]) -> String {
@@ -25,23 +25,13 @@ pub fn from_wide(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..end])
 }
 
-pub fn pcwstr(v: &[u16]) -> PCWSTR {
-    debug_assert_eq!(v.last(), Some(&0), "PCWSTR must be NUL-terminated");
-    PCWSTR(v.as_ptr())
-}
 
 /// Owner of a GDI object (font, brush, bitmap, pen); deleted on drop.
 pub struct Gdi(pub HGDIOBJ);
 
 impl Gdi {
-    pub fn font(&self) -> HFONT {
-        HFONT(self.0 .0)
-    }
     pub fn brush(&self) -> HBRUSH {
         HBRUSH(self.0 .0)
-    }
-    pub fn bitmap(&self) -> HBITMAP {
-        HBITMAP(self.0 .0)
     }
 }
 
@@ -156,9 +146,6 @@ pub fn rect_h(r: &RECT) -> i32 {
     r.bottom - r.top
 }
 
-pub fn rect_contains(r: &RECT, p: POINT) -> bool {
-    p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom
-}
 
 #[derive(Debug, Clone, Copy)]
 pub struct MonitorGeom {

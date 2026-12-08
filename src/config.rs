@@ -111,6 +111,7 @@ pub struct Config {
     pub shell_run_startup_apps: bool,
     pub shell_win_key_opens_launcher: bool,
     pub shell_fallback: String,
+    pub shell_set_shell_window: bool,
     // [debug]
     pub log_file: Option<PathBuf>,
 }
@@ -140,6 +141,7 @@ impl Default for Config {
             shell_run_startup_apps: true,
             shell_win_key_opens_launcher: true,
             shell_fallback: "explorer.exe".into(),
+            shell_set_shell_window: true,
             log_file: None,
         }
     }
@@ -265,6 +267,7 @@ pub fn from_str(text: &str) -> (Config, Vec<String>) {
                 "shell.run_startup_apps" => c.shell_run_startup_apps = boolean(value)?,
                 "shell.win_key_opens_launcher" => c.shell_win_key_opens_launcher = boolean(value)?,
                 "shell.fallback" => c.shell_fallback = string(value)?,
+                "shell.set_shell_window" => c.shell_set_shell_window = boolean(value)?,
                 "debug.log_file" => {
                     let s = string(value)?;
                     c.log_file = if s.is_empty() { None } else { Some(PathBuf::from(expand_env(&s))) }

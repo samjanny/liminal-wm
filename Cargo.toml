@@ -2,7 +2,7 @@
 name = "liminal"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.82"
 description = "Liminal Window Manager: a minimal native shell (desktop, taskbar, launcher) for Windows 11"
 license = "MIT OR Apache-2.0"   # provisional, see README
 publish = false

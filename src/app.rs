@@ -15,9 +15,10 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 
-use windows::core::PCWSTR;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::System::Threading::INFINITE;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -25,7 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::config::{self, Config};
 use crate::launch::ExecRequest;
 use crate::tasks::{self, hwnd, raw, Hwnd, TaskList};
-use crate::win::{self, wide};
+use crate::win;
 use crate::{apps, desktop, launcher, log, shell, taskbar, ui};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,7 +35,7 @@ pub enum Mode {
     Shell,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Options {
     pub mode: Mode,
     pub config_path: Option<PathBuf>,
@@ -44,6 +45,9 @@ pub struct Options {
 
 /// Exit codes understood by the watchdog.
 pub const EXIT_OK: i32 = 0;
+/// Deliberate exit in shell mode: winlogon's AutoRestartShell does not
+/// relaunch a shell that exits with 1 (see docs/RESEARCH.md).
+pub const EXIT_SHELL_QUIT: i32 = 1;
 pub const EXIT_RESTART: i32 = 3;
 pub const EXIT_ALREADY_RUNNING: i32 = 4;
 pub const EXIT_REFUSED: i32 = 5;
@@ -51,7 +55,6 @@ pub const EXIT_REFUSED: i32 = 5;
 // Internal messages (WM_APP range: never sent by the system).
 pub const WM_APP_APPBAR: u32 = WM_APP + 1;
 pub const WM_APP_STARTUP: u32 = WM_APP + 2;
-pub const WM_APP_ICON: u32 = WM_APP + 3;
 
 pub const HOTKEY_LAUNCHER: i32 = 1;
 pub const HOTKEY_RUN: i32 = 2;
@@ -80,7 +83,6 @@ pub enum Effect {
     PlaceTaskbar,
     TaskbarZOrder,
     PlaceDesktop,
-    RefreshApps,
     Reload,
     Quit(i32),
     Power(shell::PowerAction),
@@ -91,7 +93,6 @@ pub struct App {
     pub mode: Mode,
     pub opts: Options,
     pub cfg: Config,
-    pub hinst: HINSTANCE,
     pub own_pid: u32,
     pub msg_shellhook: u32,
     pub msg_command: u32,
@@ -108,6 +109,7 @@ pub struct App {
     pub effects: Vec<Effect>,
     pub exit_code: i32,
     pub fullscreen: bool,
+    pub pending_replacement: Hwnd,
 }
 
 thread_local! {
@@ -163,18 +165,6 @@ pub fn run(opts: Options) -> i32 {
         }
     };
 
-    if opts.mode == Mode::Shell {
-        if let Some(other) = shell::other_shell_running() {
-            crate::log!("refusing --shell: {other}");
-            ui::error_box(&format!(
-                "Liminal --shell refused: another shell is running ({other}).\n\n\
-                 Shell mode is meant for a session without Explorer (a VM or Windows Sandbox).\n\
-                 Use --preview to try Liminal next to Explorer."
-            ));
-            return EXIT_REFUSED;
-        }
-    }
-
     // SAFETY: plain Win32 calls during single-threaded initialisation.
     let hinst: HINSTANCE = unsafe { GetModuleHandleW(None) }.map(Into::into).unwrap_or_default();
     let msg_shellhook = unsafe { RegisterWindowMessageW(windows::core::w!("SHELLHOOK")) };
@@ -207,7 +197,6 @@ pub fn run(opts: Options) -> i32 {
         mode: opts.mode,
         opts: opts.clone(),
         cfg,
-        hinst,
         own_pid: std::process::id(),
         msg_shellhook,
         msg_command,
@@ -224,6 +213,7 @@ pub fn run(opts: Options) -> i32 {
         effects: Vec::new(),
         exit_code: EXIT_OK,
         fullscreen: false,
+        pending_replacement: 0,
     };
     APP.with(|c| *c.borrow_mut() = Some(app));
 
@@ -523,7 +513,20 @@ impl App {
     pub fn on_shellhook(&mut self, code: u32, h: Hwnd) -> LRESULT {
         const HIGHBIT: u32 = 0x8000;
         match code & !HIGHBIT {
-            HSHELL_WINDOWCREATED | HSHELL_WINDOWDESTROYED | HSHELL_WINDOWREPLACED | HSHELL_WINDOWREPLACING => {
+            HSHELL_WINDOWREPLACING => {
+                // lParam = the window that is about to replace another one
+                // (hung-app ghost); HSHELL_WINDOWREPLACED follows with the old one.
+                self.pending_replacement = h;
+            }
+            HSHELL_WINDOWREPLACED => {
+                let new = std::mem::take(&mut self.pending_replacement);
+                if new != 0 && self.tasks.replace(h, new) {
+                    self.request_icons();
+                    self.taskbar.invalidate();
+                }
+                self.resync_tasks();
+            }
+            HSHELL_WINDOWCREATED | HSHELL_WINDOWDESTROYED => {
                 self.resync_tasks();
             }
             HSHELL_WINDOWACTIVATED => {
@@ -625,15 +628,20 @@ impl App {
     }
 
     pub fn dump_state(&self) {
+        let m = crate::sysinfo::self_memory();
         crate::log!(
-            "dump: tasks={} active={:#x} fullscreen={} apps={} ({:?}) launcher_visible={} taskbar={:?}",
+            "dump: tasks={} active={:#x} fullscreen={} apps={} ({:?}) launcher_visible={} taskbar={:?} \
+             private_bytes={} working_set={} private_ws={}",
             self.tasks.items.len(),
             self.tasks.active,
             self.fullscreen,
             self.apps.len(),
             self.apps_source,
             self.launcher.visible,
-            self.taskbar.rect
+            self.taskbar.rect,
+            m.private_bytes,
+            m.working_set,
+            m.private_working_set
         );
     }
 }
@@ -732,9 +740,6 @@ fn run_effect(e: Effect) {
         Effect::PlaceTaskbar => taskbar::place(),
         Effect::TaskbarZOrder => taskbar::apply_zorder(),
         Effect::PlaceDesktop => desktop::place(),
-        Effect::RefreshApps => {
-            with(|a| a.load_apps(true));
-        }
         Effect::Reload => {
             with(|a| a.reload_config());
         }
@@ -750,24 +755,31 @@ fn run_effect(e: Effect) {
 /// Brings a window to the foreground. We are allowed to because we are
 /// acting on user input that our process received (taskbar click, hotkey).
 pub fn activate(w: HWND) {
-    // SAFETY: plain calls on another app's window.
+    // SAFETY: plain calls on another app's window; INPUT array on our stack.
     unsafe {
         if IsIconic(w).as_bool() {
             let _ = ShowWindowAsync(w, SW_RESTORE);
         }
-        if !SetForegroundWindow(w).as_bool() {
-            crate::log!("SetForegroundWindow({:#x}) refused", raw(w));
-            // Fallback: undocumented-but-exported SwitchToThisWindow, used by
-            // Alt+Tab; it ignores the foreground lock for user-initiated switches.
-            SwitchToThisWindow(w, true);
+        // If the application shows a modal dialog, activate the dialog.
+        let popup = GetLastActivePopup(w);
+        let target = if !popup.is_invalid() && IsWindowVisible(popup).as_bool() { popup } else { w };
+        if SetForegroundWindow(target).as_bool() {
+            return;
         }
+        // Foreground lock: make our process the origin of the last input with
+        // an unassigned virtual key (0xE8, ignored by applications), then retry.
+        let key = |up: bool| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT { wVk: VIRTUAL_KEY(0xE8), dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, ..Default::default() },
+            },
+        };
+        SendInput(&[key(false), key(true)], std::mem::size_of::<INPUT>() as i32);
+        if SetForegroundWindow(target).as_bool() {
+            return;
+        }
+        crate::log!("SetForegroundWindow({:#x}) refused twice; SwitchToThisWindow", raw(target));
+        // Exported, "not intended for general use"; used by Alt+Tab.
+        SwitchToThisWindow(target, true);
     }
-}
-
-pub fn class_name_w(name: &str) -> Vec<u16> {
-    wide(name)
-}
-
-pub fn pcw(v: &[u16]) -> PCWSTR {
-    PCWSTR(v.as_ptr())
 }
