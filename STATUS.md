@@ -64,3 +64,28 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 - File Explorer as a file manager with and without `SetShellWindow`.
 - Win key via `SetTaskmanWindow`; Win+R; Alt+Tab; Ctrl+Shift+Esc; volume keys.
 - Watchdog recovery and fallback timings.
+
+## Independent review (2026-12-08): findings to verify, then fix
+Reported by a read-only reviewer; NOT yet verified against the code.
+1. taskbar.rs:513 takes `app::with` before the match on every message; WM_PAINT
+   handled inside `with` -> BeginPaint sends WM_ERASEBKGND -> refused borrow
+   (BUG log line). Proposed: guard the registered-message block with msg >= 0xC000.
+   (Note: host preview test reported no BUG lines; check why.)
+2. app.rs:470-489 `shutdown()` calls `shell::restore` inside `with`;
+   SPI_SETWORKAREA + SPIF_SENDCHANGE broadcasts WM_SETTINGCHANGE synchronously.
+3. Effect::Reload -> reload_config -> Launcher::apply_config sends WM_SETFONT to
+   our EDIT while borrowed (launcher.rs:142). Low risk, breaks the rule.
+4. main.rs:202-211 does not forward `--no-startup-apps` to the supervised child.
+5. main.rs:188-195 watchdog exits with 5 when it refuses (another shell found):
+   winlogon restarts on any code but 1 -> relaunch loop with MessageBox. Same for
+   4/5/6 under `--shell --no-watchdog`. Proposed: exit 1 in shell mode.
+6. shell.rs:67-100 a restarted child saves the crashed child's ARW_HIDE metrics
+   and reduced work area as "original"; fallback to Explorer never resets them.
+   Proposed: watchdog captures originals once, or sanitize on restore.
+Nits: helper respawn on every launcher open when --list-apps keeps failing;
+include_packaged_apps ignored on reload; reload does not re-register the hotkey;
+HSHELL_WINDOWACTIVATED on own window clears `fullscreen`; watchdog wait_child
+spins on WAIT_FAILED; taskbar context menu owned by the desktop steals
+activation; apps dedup uses ASCII-only case folding; effects queued during a
+modal loop wait for it; single_instance treats CreateMutexW failure as
+"already running".
