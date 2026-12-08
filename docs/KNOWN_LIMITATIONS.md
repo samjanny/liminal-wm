@@ -69,10 +69,11 @@ what is not yet verified, and the risks of using it as a shell.
   at 3840x2160), counted in Liminal's private memory. `wallpaper = "system"`
   (draws Windows' own wallpaper with `PaintDesktop`) and a solid colour cost
   nothing extra.
-- **Application list.** Start Menu shortcuts are scanned at start; the full
-  `shell:AppsFolder` list is refreshed by a helper process when the launcher
-  opens and the cache is older than two minutes. Newly installed apps may
-  appear with that delay. Only names are searched.
+- **Application list.** The full `shell:AppsFolder` list is cached on disk
+  and refreshed by a helper process at start and when the launcher opens, if
+  the cache is older than two minutes (until the first refresh completes,
+  only Start Menu shortcuts are listed). Newly installed apps may appear with
+  that delay. Only names are searched.
 - **Undocumented interfaces** are used where Windows offers nothing else:
   `SetShellWindow`, `SetTaskmanWindow` (resolved at run time; missing exports
   only disable the feature), the shell-hook fullscreen codes 53/54, the

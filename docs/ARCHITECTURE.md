@@ -101,8 +101,9 @@ The launcher lists Start Menu shortcuts (`.lnk`, `.url`, `.appref-ms` under
 the user and common Programs folders, scanned in process without COM) and,
 when enabled, every entry of `shell:AppsFolder` (Win32 and packaged apps),
 enumerated by `liminal --list-apps` at below-normal priority into
-`%LOCALAPPDATA%\Liminal\apps.tsv`. The cache is refreshed when it is older
-than two minutes and the launcher is opened. Search is a linear scan with a
+`%LOCALAPPDATA%\Liminal\apps.tsv`. At start the cache is used if present
+(the shortcut scan only when it is not); the helper refreshes it at start and
+when the launcher opens, if the cache is older than two minutes. Search is a linear scan with a
 small ranking function (exact, prefix, word start, initials, substring,
 subsequence); there is no index and no background indexing.
 
