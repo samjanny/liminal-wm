@@ -7,6 +7,7 @@ if (-not ('Liminal.Native' -as [type])) {
     Add-Type -Path (Join-Path $PSScriptRoot 'Native.cs')
 }
 
+[void][Liminal.Native]::MakeDpiAware()
 $script:Results = New-Object System.Collections.Generic.List[object]
 
 function Add-Result {

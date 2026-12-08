@@ -44,7 +44,7 @@ pub fn format_mib(bytes: usize) -> String {
 /// "RAM 41% | 3.1M": system memory load, then Liminal's private working set.
 pub fn status_text() -> String {
     let (load, _) = system_memory();
-    format!("RAM {load}% \u{00b7} {}", format_mib(self_memory().private_working_set))
+    format!("RAM {load}% | {}", format_mib(self_memory().private_working_set))
 }
 
 #[cfg(test)]

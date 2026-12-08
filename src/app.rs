@@ -622,7 +622,13 @@ impl App {
                 self.effects.push(Effect::ToggleLauncher);
                 return LRESULT(1);
             }
-            _ => {}
+            HSHELL_APPCOMMAND => {
+                // Volume/media keys not handled by the focused app. Explorer
+                // applies volume keys itself; Liminal does not (yet): logged
+                // for the compatibility tests (docs/KNOWN_LIMITATIONS.md).
+                crate::log!("appcommand {:#x}", (h >> 16) & 0x0fff);
+            }
+            other => crate::log!("shellhook code {other} ({h:#x})"),
         }
         LRESULT(0)
     }
@@ -711,6 +717,15 @@ impl App {
             m.private_working_set
         );
         crate::log!("dump: stats {}", stats_report());
+        // Screen coordinates of the taskbar buttons (used by the shell tests
+        // to click the real buttons).
+        let (ox, oy) = (self.taskbar.rect.left, self.taskbar.rect.top);
+        if let Some(r) = self.taskbar.layout.launcher {
+            crate::log!("dump: button launcher {},{}", ox + (r.l + r.r) / 2, oy + (r.t + r.b) / 2);
+        }
+        for (t, r) in self.tasks.items.iter().zip(self.taskbar.layout.tasks.iter()).take(self.taskbar.visible_tasks) {
+            crate::log!("dump: button {:#x} {},{}", t.hwnd, ox + (r.l + r.r) / 2, oy + (r.t + r.b) / 2);
+        }
         for t in &self.tasks.items {
             crate::log!(
                 "dump: task {:#x} minimized={} flashing={} icon={} {:?}",

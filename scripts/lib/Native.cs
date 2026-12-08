@@ -292,6 +292,19 @@ namespace Liminal
 
         public static long ExStyle(IntPtr h) { return GetWindowLongPtrW(h, -20).ToInt64(); }
 
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);
+        /// DWMWA_CLOAKED (14): UWP frames and windows on other virtual desktops are cloaked.
+        public static bool IsCloaked(IntPtr h)
+        {
+            int v;
+            return DwmGetWindowAttribute(h, 14, out v, 4) == 0 && v != 0;
+        }
+
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
+        /// Per-monitor-v2 awareness so window coordinates are physical pixels,
+        /// like Liminal's own (must run before this process creates windows).
+        public static bool MakeDpiAware() { return SetProcessDpiAwarenessContext(new IntPtr(-4)); }
+
         public static List<IntPtr> TopLevelWindows()
         {
             var l = new List<IntPtr>();
@@ -351,6 +364,18 @@ namespace Liminal
         }
 
         // ------------------------------------------------------------ input
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+
+        /// Left (or right) click at screen coordinates (physical pixels).
+        public static void Click(int x, int y, bool right)
+        {
+            SetCursorPos(x, y);
+            System.Threading.Thread.Sleep(50);
+            mouse_event(right ? 0x0008u : 0x0002u, 0, 0, 0, UIntPtr.Zero);
+            mouse_event(right ? 0x0010u : 0x0004u, 0, 0, 0, UIntPtr.Zero);
+        }
+
         /// Presses and releases a key combination (virtual-key codes, in order).
         public static void Chord(params byte[] vks)
         {

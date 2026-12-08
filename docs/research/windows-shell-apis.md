@@ -21,7 +21,7 @@ Cairo/ManagedShell is a real-world .NET shell replacement; its comments record e
 
 1. On Pro, the only way to replace the shell is the Winlogon `Shell` value. Shell Launcher needs Enterprise, Education or IoT ([Shell Launcher][L-sl]), and Assigned Access cannot host a custom Win32 shell ([Assigned Access][L-aa]).
 2. On build 26300, `userinit.exe` no longer reads the `Shell` value through `GetPrivateProfileString`/IniFileMapping. It has no `system.ini` strings and no such import. It reads the registry directly and has a new per-shell configuration key, `Winlogon\ShellPrograms\<exe>`. The classic `SYS:`->`USR:` trick may therefore be irrelevant. Whether HKCU `Shell` is honoured is **[UNVERIFIED]**. [LOCAL]
-3. Windows now ships `ShellAppRuntime.exe`, built from the Shell Launcher v2 `CustomShellHost` sources. It is registered under `Winlogon\ShellAppRuntime` and `Winlogon\ShellPrograms\ShellAppRuntime.exe` (`HandlesShellDesktopSwitchEvent=1`, `AppResolverHostProcess=1`). It looks like Microsoft's own "immersive shell without Explorer" host, which UWP activation needs. [LOCAL]/[UNVERIFIED]
+3. Windows now ships `ShellAppRuntime.exe`, built from the Shell Launcher v2 `CustomShellHost` sources. It is registered under `Winlogon\ShellAppRuntime` and `Winlogon\ShellPrograms\ShellAppRuntime.exe` (`HandlesShellDesktopSwitchEvent=1`, `AppResolverHostProcess=1`). `userinitext.dll` contains `EnableUniversalAppsForCustomShell` and `LaunchShellAppRuntime`. Reading: when that value is set, userinit starts ShellAppRuntime (the immersive shell that UWP activation needs) *before* a custom shell, and **logs the session off if it fails to start within 5 minutes**. [LOCAL]/[UNVERIFIED]
 4. Logon handshake: the shell signals the session-local event **`ShellDesktopSwitchEvent`**. Explorer and ReactOS also signal **`msgina: ShellReadyEvent`** (falling back to `Global\msgina: ShellReadyEvent`). If nothing signals it, the welcome screen waits for a timeout (about 30 s reported) and the Start menu may not initialise. [UNDOC]
 5. The tray (`Shell_NotifyIcon`), appbars (`SHAppBarMessage`) and `ITaskbarList*` all talk to whichever top-level window has class **`Shell_TrayWnd`**. They use undocumented `WM_COPYDATA` and `WM_USER+n` protocols. Without that window they fail. Our shell must create a `Shell_TrayWnd` and implement those servers. [UNDOC]
 6. Startup apps (Run, RunOnce, Startup folders, MSIX StartupTasks, honouring `StartupApproved`) are run by Explorer, not userinit. Microsoft's documented substitute for a non-Explorer shell is **`runonce.exe /AlternateShellStartup`** ([KB 951048][L-remoteapp]). [DOC]/[LOCAL]
@@ -67,6 +67,13 @@ Notes:
 - Strings include `Progman`, `SHELLHOOK`, `WaitForImmersiveShell`, `LaunchCustomShell`, `CloakDesktopWindow`, `Local\ShellStartupEvent` and `AppResolverReadyEvent`.
 - Registry: `HKLM\...\Winlogon\ShellPrograms\ShellAppRuntime.exe` holds `HandlesShellDesktopSwitchEvent=1`, `AppResolverHostProcess=1` and `SupportsRailV2=1`. Sibling keys exist for `RdpInit.exe` and `RdpShell.exe` (RemoteApp/RAIL shells).
 - It was **not running** on the host while Explorer was the shell.
+- **Who launches it:** `userinit.exe` loads `userinitext.dll` ("UserInit Utility Extension DLL", 10.0.26100.9818). Its strings include:
+  - `EnableUniversalAppsForCustomShell` next to `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon` (the value is absent on the host);
+  - `LaunchShellAppRuntime`, `ShellAppRuntimeReadyTime`, "Waiting for ShellStartupEvent to get triggered", `Local\ShellStartupEvent`, `SetShellDesktopSwitchEvent`;
+  - "USERINIT: ShellAppRuntime did not launch within 5 minutes" and "USERINIT: Logging off session since LaunchShellAppRuntime failed!";
+  - `ctfmon.exe /n` and the Run/RunOnce paths.
+
+  Most likely flow: for a non-Explorer `Shell` with `EnableUniversalAppsForCustomShell` set (probably `REG_DWORD 1` under HKLM `Winlogon`), userinit launches `ShellAppRuntime.exe`, waits for `Local\ShellStartupEvent`, then starts the custom shell. **[UNVERIFIED]**. The value is undocumented. A Horizon (Omnissa) setting with a similar name, `EnableUWPAppsForCustomShell`, appears in a Microsoft Q&A thread ([Q&A][QA-uwpcustom]).
 - A third-party issue (low-confidence source, build 26300) reports that starting `ShellAppRuntime.exe` *before* a replacement shell lets Calculator, Settings and Store activate with no explorer.exe. The same report says it then owns `GetShellWindow()` as `Progman` ([rustyfiles #771][rustyfiles-771]).
 - Consequence: if it owns the shell window, our `SetShellWindow` will fail (only one shell window per window station, section 8). Two models to evaluate: (a) Liminal owns the shell window and UWP may break; (b) `ShellAppRuntime` owns it and Liminal acts as a non-"shell window" taskbar/desktop. See section 13.
 
@@ -111,13 +118,13 @@ Notes:
 
 | Name (as opened) | Namespace | Who sets | Who waits | Status |
 | --- | --- | --- | --- | --- |
-| `ShellDesktopSwitchEvent` | Session-local (no prefix, i.e. `\Sessions\N\BaseNamedObjects`) | Explorer; Cairo `SetShellReadyEvent()` opens it with `EVENT_MODIFY_STATE` and calls `SetEvent` ([ShellHelper.cs][MS-shellhelper]); possibly userinit for shells not flagged `HandlesShellDesktopSwitchEvent` | winlogon (switches from the Winlogon/welcome desktop to `Default`); StartMenuExperienceHost ([EP #4][EP-4]); string also present in sihost, twinui, twinui.pcshell, LogonController, runonce [LOCAL] | [UNDOC] |
+| `ShellDesktopSwitchEvent` | Session-local (no prefix, i.e. `\Sessions\N\BaseNamedObjects`) | Explorer; Cairo `SetShellReadyEvent()` opens it with `EVENT_MODIFY_STATE` and calls `SetEvent` ([ShellHelper.cs][MS-shellhelper]); possibly userinit for shells not flagged `HandlesShellDesktopSwitchEvent` | winlogon (switches from the Winlogon/welcome desktop to `Default`); StartMenuExperienceHost ([EP #4][EP-4]); third-party tools wait on it as "Explorer signals Winlogon's event" ([AHK script][AHK-gist]); string also present in sihost, twinui, twinui.pcshell, LogonController, runonce [LOCAL] | [UNDOC] |
 | `msgina: ShellReadyEvent` -> fallback `Global\msgina: ShellReadyEvent` | Session-local, then Global | ReactOS explorer after creating the desktop ("WinXP: Notify msgina to hide the welcome screen") ([ReactOS explorer.cpp][ROS-explorer]) | XP-era msgina. `ShellReadyEvent` still appears in explorer.exe and userinit.exe [LOCAL] | [UNDOC], legacy; cheap to set as well |
 | `Local\ShellStartupEvent` | Local | Explorer / ShellAppRuntime | userinit (`WaitOnShellStartupEvent`, `ShellStartupWaitResult`) [LOCAL] | [UNDOC], semantics **[UNVERIFIED]** |
 
 Evidence and behaviour:
 - `winlogon.exe` strings: `ShellDesktopSwitchEvent`, `ReadyForDesktopSwitchEvent`, `WluiReadyForDesktopSwitchEvent`, `Wl_ShellReadyOrTimedOut`, `DelayedDesktopSwitchTimeout`, `ShellStartupTimeout`, `SiHostReadyTimeout`. [LOCAL]
-- `userinit.exe` strings: `SetShellDesktopSwitchEvent`, `HandlesShellDesktopSwitchEvent`, `StartWaitForShellInitializationIfNeeded`, `GetWindowThreadProcessId failed for GetShellWindow=0x%x`. Reading: for shells not marked `ShellPrograms\<exe>\HandlesShellDesktopSwitchEvent=1`, userinit may wait for a shell window or `ShellStartupEvent` and then signal the event itself. **[UNVERIFIED]**
+- `userinit.exe` and `userinitext.dll` strings: `SetShellDesktopSwitchEvent`, `HandlesShellDesktopSwitchEvent`, `StartWaitForShellInitializationIfNeeded`, `GetWindowThreadProcessId failed for GetShellWindow=0x%x`. Reading: for shells not marked `ShellPrograms\<exe>\HandlesShellDesktopSwitchEvent=1`, userinit may wait for a shell window or `ShellStartupEvent` and then signal the event itself. **[UNVERIFIED]**
 - **If never signalled:** "the logon screen just gives up waiting after some time and displays whatever is on screen". The startup sound is also skipped, because Explorer plays it just before signalling ([EP #4][EP-4]). The delay is reported as ~30 s. The documented `DelayedDesktopSwitchTimeout` (HKLM `...\Policies\System`, default 30 s) controls a related session/desktop switch delay ([KB 940452][L-30s]). [DOC] for the value, [UNVERIFIED] that it is the same timeout.
 - **Recommended sequence for Liminal:**
   1. Create the shell window and call `SetShellWindow`.
@@ -138,7 +145,7 @@ Evidence and behaviour:
 | Feature | Without Explorer | Status / source |
 | --- | --- | --- |
 | Win32 apps | Work normally | [DOC] (no dependency) |
-| UWP/MSIX apps (Calculator, Settings, Store) | Process starts but activation does not complete (splash only) unless an immersive-shell host exists: Explorer's `CImmersiveShell` or, apparently, `ShellAppRuntime.exe` | Shell Launcher v1 doc: a custom shell can't launch UWP apps such as Settings; v2 adds support ([Shell Launcher][L-sl]). [UNVERIFIED] for ShellAppRuntime ([rustyfiles #771][rustyfiles-771]) |
+| UWP/MSIX apps (Calculator, Settings, Store) | Process starts but activation does not complete (splash only) unless an immersive-shell host exists: Explorer's `CImmersiveShell` or, apparently, `ShellAppRuntime.exe` (opt-in via `EnableUniversalAppsForCustomShell`, section 1.2) | Shell Launcher v1 doc: a custom shell can't launch UWP apps such as Settings; v2 adds support ([Shell Launcher][L-sl]). [UNVERIFIED] for ShellAppRuntime ([rustyfiles #771][rustyfiles-771]) |
 | Windows Terminal | Packaged, but its launcher is a desktop-bridge (full-trust Win32) process, so it most likely works | [UNVERIFIED] |
 | File Explorer as file manager | `explorer.exe` with no arguments becomes the **shell** if `GetShellWindow()==NULL` (ReactOS also requires the Winlogon `Shell` value to contain `explorer.exe`). Otherwise it opens a folder window | ReactOS `bExplorerIsShell = (GetShellWindow()==NULL) && IsExplorerSystemShell()` ([explorer.cpp][ROS-explorer]); Cairo always passes a folder argument when launching explorer as shell ([ShellHelper.cs][MS-shellhelper]). [UNDOC] on Windows |
 | Toast notifications / Notification Center | Platform pieces run in sihost (`NotificationPlatformComponent`) and the UI in ShellExperienceHost. Whether toasts render with no Explorer is unknown | [UNVERIFIED] |
@@ -174,10 +181,10 @@ ManagedShell calls into Explorer's `CImmersiveShell` (`IServiceProvider`) to ope
 | `HSHELL_WINDOWDESTROYED` | 2 | hwnd | Fires on destroy **and when a top-level window is hidden** (ReactOS `SWP_HIDEWINDOW` path). The window may still exist; re-validate with `IsWindow`/`IsWindowVisible` |
 | `HSHELL_ACTIVATESHELLWINDOW` | 3 | unused | "The shell should activate its main window" |
 | `HSHELL_WINDOWACTIVATED` | 4 | hwnd (or 0 = desktop/none) | Activation changed to a top-level window |
-| `HSHELL_RUDEAPPACTIVATED` | 0x8004 | hwnd | `WINDOWACTIVATED|HSHELL_HIGHBIT`: the activated window is fullscreen ("rude") |
+| `HSHELL_RUDEAPPACTIVATED` | 0x8004 | hwnd | `WINDOWACTIVATED` OR `HSHELL_HIGHBIT` (0x8000): the activated window is fullscreen ("rude") |
 | `HSHELL_GETMINRECT` | 5 | `SHELLHOOKINFO*` {hwnd, rc} | Fill `rc` with the taskbar button rect for the minimise/restore animation (sent synchronously) |
 | `HSHELL_REDRAW` | 6 | hwnd | Title or icon changed (`SetWindowText`, `WM_SETICON`) |
-| `HSHELL_FLASH` | 0x8006 | hwnd | `REDRAW|HIGHBIT`: `FlashWindow(Ex)` requested attention |
+| `HSHELL_FLASH` | 0x8006 | hwnd | `REDRAW` OR `HSHELL_HIGHBIT`: `FlashWindow(Ex)` requested attention |
 | `HSHELL_TASKMAN` | 7 | ignore | Win key / Ctrl+Esc ("user selected the task list"). With `WH_SHELL`, returning TRUE suppresses the system task list |
 | `HSHELL_LANGUAGE` | 8 | HKL | Keyboard layout changed |
 | `HSHELL_SYSMENU` | 9 | | System menu request (header-defined, behaviour undocumented) |
@@ -313,8 +320,8 @@ Even then it "is possible for a process to be denied". A process that may set th
 
 | `COPYDATASTRUCT.dwData` | Payload | Meaning |
 | --- | --- | --- |
-| 0 (`TABDMC_APPBAR`) | `APPBARMSGDATAV3 { APPBARDATA abd (64-bit layout: hWnd/rc/lParam as 32/64-bit fixed fields); DWORD dwMessage; HANDLE hSharedMemory; DWORD dwSourceProcessId; }` | `ABM_*`. For `ABM_QUERYPOS`, `ABM_SETPOS` and `ABM_GETTASKBARPOS` the caller passes a shared-memory copy of `APPBARDATA`. The server writes back through `SHLockShared(hSharedMemory, dwSourceProcessId)` / `SHUnlockShared` (shlwapi exports [LOCAL]). The return value of the `WM_COPYDATA` becomes the result of `SHAppBarMessage` |
-| 1 (`TABDMC_NOTIFY`) | `SHELLTRAYDATA { DWORD dwSignature; DWORD dwMessage /*NIM_**/; NOTIFYICONDATAW nid (fixed 64-bit layout); }` | `Shell_NotifyIcon`. Return 1 for success |
+| 0 (`TABDMC_APPBAR`) | `APPBARMSGDATAV3 { APPBARDATAV2 abd; DWORD dwMessage; DWORD pad; INT64 hSharedMemory; DWORD dwSourceProcessId; DWORD pad; }` with `APPBARDATAV2 { DWORD cbSize; DWORD hWnd; UINT uCallbackMessage; UINT uEdge; RECT rc; INT64 lParam; }`. The layout is bitness-independent: handles are 32-bit, so 32- and 64-bit clients interoperate | `ABM_*`. For `ABM_QUERYPOS`, `ABM_SETPOS` and `ABM_GETTASKBARPOS` the caller passes a shared-memory copy of `APPBARDATA`. The server writes back through `SHLockShared(hSharedMemory, dwSourceProcessId)` / `SHUnlockShared` (shlwapi exports [LOCAL]). The return value of the `WM_COPYDATA` becomes the result of `SHAppBarMessage` |
+| 1 (`TABDMC_NOTIFY`) | `SHELLTRAYDATA { DWORD dwSignature; DWORD dwMessage /*NIM_**/; NOTIFYICONDATA32 nid; }`. `nid` uses the Unicode `NOTIFYICONDATAW` field order with `hWnd`, `hIcon` and `hBalloonIcon` as 32-bit `DWORD`s | `Shell_NotifyIcon`. Return 1 for success. Handles are 32-bit values that are valid cross-process |
 | 2 (`TABDMC_LOADINPROC`) | | Loads in-process shell service objects (legacy) |
 | 3 | `WINNOTIFYICONIDENTIFIER { dwMagic; dwMessage; cbSize; pad; DWORD hWnd; UINT uID; GUID guidItem; }` | `Shell_NotifyIconGetRect`. Return the icon rect |
 
@@ -466,7 +473,7 @@ Microsoft's guidance, relayed in the Lively tracker ([Lively #2074][Lively-2074]
 | Fullscreen detection | `ABN_FULLSCREENAPP`, `SHQueryUserNotificationState` | `HSHELL_RUDEAPPACTIVATED` details, 53/54 | No |
 | Start menu listing | Known folders, `FOLDERID_AppsFolder`, `PackageManager` | - | No |
 | Launch Win32 apps | `ShellExecuteExW`, App Paths | - | No |
-| Launch UWP/MSIX apps | `IApplicationActivationManager` | Immersive shell host | **Yes**: Explorer or `ShellAppRuntime.exe` [UNVERIFIED] |
+| Launch UWP/MSIX apps | `IApplicationActivationManager` | Immersive shell host; `EnableUniversalAppsForCustomShell` | **Yes**: Explorer or `ShellAppRuntime.exe` [UNVERIFIED] |
 | Toasts / Notification Center UI | WinRT toast APIs (client) | `CImmersiveShell` experience managers | Probably (immersive shell) [UNVERIFIED] |
 | Quick Settings / volume / network flyouts | - | `IShellExperienceManagerFactory` via `CImmersiveShell` | Yes (or build our own with Core Audio, WLAN and power APIs) |
 | Win key -> our launcher | `WM_SYSCOMMAND SC_TASKLIST` constant, `HSHELL_TASKMAN`, `WH_KEYBOARD_LL` | Routing of Win key to the shell window | No |
@@ -488,7 +495,7 @@ Run these on a test account, using an HKLM shell value pointing to a small Rust 
 2. **`ShellDesktopSwitchEvent`:** with a probe shell that never signals, measure the welcome-screen delay. Then test whether userinit signals the event itself for unflagged shells.
 3. **AutoRestartShell:** have the probe shell exit with 0, 1, -1 and an access violation; record which cases winlogon relaunches, and what it relaunches (HKLM shell?).
 4. **ShellAppRuntime.exe:**
-   - Who launches it, and with which arguments, under a non-Explorer shell?
+   - With `HKLM\...\Winlogon\EnableUniversalAppsForCustomShell=1` (DWORD, guessed type) and a probe shell, does userinit launch it, and with which arguments? Test on a VM or a spare account: the strings say failure **logs the session off**.
    - Does it create `Progman` and own `GetShellWindow()`?
    - Does it create a `Shell_TrayWnd` (it contains `traywindow.cpp`)?
    - Does starting it make UWP activation and toasts work?
@@ -503,7 +510,7 @@ Run these on a test account, using an HKLM shell value pointing to a small Rust 
 
 ## References
 
-Microsoft Learn / KB (primary):
+The bracketed tags used in the text are Markdown reference links; their targets are defined below. In rendered views they are the clickable links in the text; view the raw file for the full URL list. Groups: Microsoft Learn/KB (`L-*`, primary), The Old New Thing (`R-*`), source code (`ROS-*` ReactOS, `MS-*` ManagedShell, `Cairo-*`), and community trackers (secondary, lower confidence).
 
 [L-sl]: https://learn.microsoft.com/en-us/windows/configuration/shell-launcher/
 [L-aa]: https://learn.microsoft.com/en-us/windows/configuration/assigned-access/
@@ -586,6 +593,7 @@ Community / issue trackers (secondary; lower confidence):
 [EP-4]: https://github.com/valinet/ExplorerPatcher/issues/4
 [Lively-2074]: https://github.com/lively-community/lively/issues/2074
 [rustyfiles-771]: https://github.com/gelenmedya/rustyfiles/issues/771
+[QA-uwpcustom]: https://learn.microsoft.com/en-us/answers/questions/2262053/cant-login-error-code-4nsvw
 [XPe-thread]: https://groups.google.com/g/microsoft.public.windowsxp.embedded/c/IZ1mBrlAruY
 [TF-taskkill]: https://www.tenforums.com/general-support/167255-bat-file-restart-explorer-exe-sometimes-fail.html
 [UIPI-thread]: https://groups.google.com/g/microsoft.public.vc.mfc/c/jJMzd31GESY
