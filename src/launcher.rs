@@ -121,6 +121,8 @@ impl Launcher {
                 max_rows: cfg.launcher_max_results,
             };
             l.apply_config(cfg);
+            // The state does not exist yet, so nothing can be re-entered.
+            SendMessageW(l.edit, WM_SETFONT, Some(WPARAM(l.font.0 .0 as usize)), Some(LPARAM(0)));
             Ok(l)
         }
     }
@@ -137,10 +139,6 @@ impl Launcher {
         self.dim = Color { r: ((b.r as u16 + f.r as u16) / 2) as u8, g: ((b.g as u16 + f.g as u16) / 2) as u8, b: ((b.b as u16 + f.b as u16) / 2) as u8 };
         self.edit_bg_color = cfg.taskbar_button;
         self.max_rows = cfg.launcher_max_results;
-        // SAFETY: WM_SETFONT to our own child control (no re-entry into our state).
-        unsafe {
-            SendMessageW(self.edit, WM_SETFONT, Some(WPARAM(self.font.0 .0 as usize)), Some(LPARAM(1)));
-        }
     }
 
     fn s(&self, v: i32) -> i32 {
@@ -391,6 +389,17 @@ fn on_key(vk: u16) -> bool {
     });
     app::flush();
     consumed.unwrap_or(false)
+}
+
+/// Gives the edit control the launcher's current font (after a reload).
+/// Called outside the state borrow: the control repaints and asks its parent
+/// for colours (WM_CTLCOLOREDIT) while handling WM_SETFONT.
+pub fn sync_edit_font() {
+    let Some((edit, font)) = app::with(|a| (a.launcher.edit, a.launcher.font.0)) else { return };
+    // SAFETY: our own child control; the font stays alive in the launcher state.
+    unsafe {
+        SendMessageW(edit, WM_SETFONT, Some(WPARAM(font.0 as usize)), Some(LPARAM(1)));
+    }
 }
 
 unsafe extern "system" fn edit_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {

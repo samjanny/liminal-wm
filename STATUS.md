@@ -1,6 +1,6 @@
 # STATUS - Liminal Window Manager, Phase 1 POC
 
-_Last update: 2026-12-08 17:30 (Europe/Rome)_
+_Last update: 2026-12-08 17:00 (Europe/Rome)_
 
 Resume protocol: read this file first, then `git log --oneline`. Do not redo
 items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
@@ -32,7 +32,7 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
   `SendInput`); since the VERSIONINFO resource (build.rs) builds survive.
   Wait a few seconds after a build before starting the exe (scan in progress
   gives "access denied").
-- Windows Sandbox: NOT yet enabled (`WindowsSandbox.exe` absent, checked 13:20).
+- Windows Sandbox: enabled by the user and rebooted (16:40); `WindowsSandbox.exe` present.
 
 ## Progress
 | Area | State |
@@ -40,7 +40,7 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 | Repo skeleton, manifest, VERSIONINFO, build policy, static CRT (no VCRUNTIME140.dll) | DONE |
 | Rendering experiment GDI vs D2D (`experiments/render-probe`) | DONE: GDI chosen (1.5 vs 27.5 MiB private, `benchmarks/render-probe-raw.json`) |
 | Research (`docs/research/*.md`, summary in `docs/RESEARCH.md`) | DONE |
-| All modules (desktop, taskbar, launcher, shell duties, watchdog, helpers) | DONE: compile without warnings, clippy `-D warnings` clean, 49 unit tests pass |
+| All modules (desktop, taskbar, launcher, shell duties, watchdog, helpers) | DONE: compile without warnings, clippy `-D warnings` clean, 50 unit tests pass |
 | Preview test on host (`scripts/test-preview.ps1`) | last run: 16 passed, 2 failed, 2 not run. Both failures fixed afterwards (launcher caret timer; test now measures idle after the foreground-flash timer ends); re-run pending |
 | Idle behaviour | DONE: 0 context switches in 10 s idle before the launcher is used; launcher caret timer fixed |
 | Measurement script (`scripts/measure.ps1`) | DONE (session-level, locale-independent) |
@@ -48,7 +48,7 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 | Sandbox runner (`scripts/sandbox/`: template, host orchestrator, guest runner) | WRITTEN; parses and compiles under PowerShell 5.1; not yet run (Sandbox not enabled) |
 | Benchmarks A, B, N, C (Sandbox, preliminary; host runs deferred to the Sandbox by user choice) | TODO: scripts ready, Sandbox not enabled |
 | Docs (RESEARCH, ARCHITECTURE, COMPATIBILITY, BENCHMARKS, RECOVERY, KNOWN_LIMITATIONS, ROADMAP, README) | DONE for what is measured; COMPATIBILITY section 2 and BENCHMARKS A/B/C/N wait for the Sandbox runs |
-| Independent code review | TODO |
+| Independent code review | DONE: 6 findings and 6 nits fixed (see below); 50 unit tests |
 | Final feasibility report | TODO |
 
 ## Measured so far (host, preview mode, preliminary)
@@ -65,27 +65,25 @@ items marked DONE. Never modify Explorer/Winlogon on the host (see "Rules").
 - Win key via `SetTaskmanWindow`; Win+R; Alt+Tab; Ctrl+Shift+Esc; volume keys.
 - Watchdog recovery and fallback timings.
 
-## Independent review (2026-12-08): findings to verify, then fix
-Reported by a read-only reviewer; NOT yet verified against the code.
-1. taskbar.rs:513 takes `app::with` before the match on every message; WM_PAINT
-   handled inside `with` -> BeginPaint sends WM_ERASEBKGND -> refused borrow
-   (BUG log line). Proposed: guard the registered-message block with msg >= 0xC000.
-   (Note: host preview test reported no BUG lines; check why.)
-2. app.rs:470-489 `shutdown()` calls `shell::restore` inside `with`;
-   SPI_SETWORKAREA + SPIF_SENDCHANGE broadcasts WM_SETTINGCHANGE synchronously.
-3. Effect::Reload -> reload_config -> Launcher::apply_config sends WM_SETFONT to
-   our EDIT while borrowed (launcher.rs:142). Low risk, breaks the rule.
-4. main.rs:202-211 does not forward `--no-startup-apps` to the supervised child.
-5. main.rs:188-195 watchdog exits with 5 when it refuses (another shell found):
-   winlogon restarts on any code but 1 -> relaunch loop with MessageBox. Same for
-   4/5/6 under `--shell --no-watchdog`. Proposed: exit 1 in shell mode.
-6. shell.rs:67-100 a restarted child saves the crashed child's ARW_HIDE metrics
-   and reduced work area as "original"; fallback to Explorer never resets them.
-   Proposed: watchdog captures originals once, or sanitize on restore.
-Nits: helper respawn on every launcher open when --list-apps keeps failing;
-include_packaged_apps ignored on reload; reload does not re-register the hotkey;
-HSHELL_WINDOWACTIVATED on own window clears `fullscreen`; watchdog wait_child
-spins on WAIT_FAILED; taskbar context menu owned by the desktop steals
-activation; apps dedup uses ASCII-only case folding; effects queued during a
-modal loop wait for it; single_instance treats CreateMutexW failure as
-"already running".
+## Independent review (2026-12-08)
+Read-only reviewer; every finding verified against the code, then fixed:
+1. Taskbar wndproc took the state borrow on every message: now only for
+   registered message ids (>= 0xC000).
+2. `shutdown()` ran the appbar removal and the work-area broadcast inside the
+   borrow: now outside. `become_shell` (SetShellWindow) also moved outside.
+3. Reload sent WM_SETFONT to the launcher edit inside the borrow: now
+   `launcher::sync_edit_font()` after the borrow.
+4. `--no-startup-apps` was not forwarded to the supervised child: forwarded.
+5. Shell-mode refusal exited with 5 (winlogon would relaunch in a loop): every
+   unsupervised shell-mode exit is now 1 (`run_exit_code`, unit-tested).
+6. A restarted child saved the crashed child's settings as "original": no
+   more save/restore; `shell::reset_session_settings()` (no ARW_HIDE, full
+   primary work area) on clean exit, and from the watchdog on exit code 1 and
+   before the fallback.
+Nits fixed: list-apps helper retried at most every 2 minutes; reload re-reads
+the app cache and re-registers hotkeys; own-window activation no longer clears
+the fullscreen state; watchdog stops instead of spinning on WAIT_FAILED;
+mutex creation failure is EXIT_INIT_FAILED, not "already running"; app dedup
+folds non-ASCII case. Not changed: the taskbar context menu activates the
+desktop (as Explorer's taskbar menu activates the taskbar); effects queued
+during a modal loop (message box, menu) run when the loop ends.

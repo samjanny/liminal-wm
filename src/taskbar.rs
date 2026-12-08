@@ -509,8 +509,12 @@ fn screen_point(hwnd: HWND, x: i32, y: i32) -> POINT {
 }
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    // Registered messages first (their ids are not constants).
-    if let Some((shellhook, command)) = app::with(|a| (a.msg_shellhook, a.msg_command)) {
+    // Registered messages first (their ids are not constants). Only ids in
+    // the registered range (0xC000..=0xFFFF) look at the state: messages that
+    // Windows sends back synchronously while the state is borrowed
+    // (WM_ERASEBKGND from BeginPaint, WM_SETTINGCHANGE broadcasts) must not.
+    let registered = if msg >= 0xC000 { app::with(|a| (a.msg_shellhook, a.msg_command)) } else { None };
+    if let Some((shellhook, command)) = registered {
         if msg == shellhook && msg != 0 {
             let code = wp.0 as u32;
             if code == windows::Win32::UI::WindowsAndMessaging::HSHELL_GETMINRECT {

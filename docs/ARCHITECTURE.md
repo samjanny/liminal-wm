@@ -120,7 +120,13 @@ subsequence); there is no index and no background indexing.
 | Startup programs | `runonce.exe /AlternateShellStartup` once per session (KB 951048) | documented |
 | Lock, sign out, restart, shut down | `LockWorkStation`, `ExitWindowsEx` | documented |
 
-Settings changed for the session are restored on a clean exit.
+Session settings are not saved and restored: after a crash and a restart the
+"original" values would be the ones the crashed instance had set. On a clean
+exit, and from the watchdog when the shell ended without cleaning up (exit
+code 1 from Task Manager or `taskkill`, or before starting the fallback),
+they are reset to what a session without a shell needs: no `ARW_HIDE` (so
+minimized windows stay reachable as an icon row) and the whole primary
+monitor as work area. A shell started afterwards applies its own values.
 
 ## Watchdog and exit codes
 
@@ -138,10 +144,13 @@ waits on the shell child's process handle.
 | 6 | window creation failed | start the fallback shell |
 | anything else (crash, `Stop-Process`) | unexpected | restart after 1.5 s; after 3 such exits within 60 s start the fallback (`[shell] fallback`, default `explorer.exe`) |
 
-Nothing is restarted while the session is ending. The watchdog itself always
-exits with 1, the code winlogon's AutoRestartShell treats as deliberate.
-Without a watchdog (preview), exit code 3 makes the process relaunch itself
-after releasing its single-instance mutex.
+Nothing is restarted while the session is ending. These codes are used only
+between the supervised child and the watchdog. Any shell-mode process that
+winlogon could have started (the watchdog, or `--shell --no-watchdog`) exits
+with 1 for every deliberate outcome, including "another shell is running",
+because winlogon's AutoRestartShell relaunches the shell on any other code.
+Without a watchdog, exit code 3 makes the process relaunch itself after
+releasing its single-instance mutex.
 
 ## Configuration
 

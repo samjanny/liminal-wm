@@ -108,8 +108,11 @@ In order of preference:
 | Panic in the shell | `%LOCALAPPDATA%\Liminal\crash.log` gets a record, the process aborts, the watchdog restarts it |
 
 Session settings changed by shell mode (work area, minimized-window
-arrangement) are not persisted and are restored on a clean exit; after a
-crash they last until the next sign-in or until Explorer starts.
+arrangement) are never persisted. When the shell exits cleanly, when it is
+ended from Task Manager, and before the watchdog starts the fallback, they are
+reset for a session without a shell: the whole primary monitor is the work
+area and minimized windows appear as small title bars at the bottom of the
+screen, so they can still be reached without a taskbar.
 
 ## 6. Watchdog cost
 

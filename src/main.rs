@@ -149,6 +149,19 @@ fn send_control(code: usize) -> i32 {
     }
 }
 
+/// Exit code of a `Run` command. winlogon (AutoRestartShell) relaunches the
+/// shell it started whenever it exits with anything but 1, so a process
+/// winlogon could have started (shell mode, not under our watchdog) reports
+/// every deliberate outcome as 1. Only the supervised child keeps the
+/// detailed codes, which the watchdog interprets.
+fn run_exit_code(mode: app::Mode, supervised: bool, code: i32) -> i32 {
+    if mode == app::Mode::Shell && !supervised {
+        watchdog::EXIT_WATCHDOG
+    } else {
+        code
+    }
+}
+
 fn relaunch(args: &[String]) {
     let Ok(exe) = std::env::current_exe() else { return };
     let mut cmd = win::quote_arg(&exe.to_string_lossy());
@@ -184,6 +197,8 @@ fn main() {
         Ok(Command::Exec(req)) => launch::run_exec_helper(&req),
         Ok(Command::ListApps(out)) => launch::run_list_apps_helper(&out),
         Ok(Command::Run { opts, watchdog, force }) => {
+            let (mode, supervised) = (opts.mode, opts.supervised);
+            let outer = |code: i32| run_exit_code(mode, supervised, code);
             if opts.mode == app::Mode::Shell && !force {
                 if let Some(other) = shell::other_shell_running() {
                     ui::error_box(&format!(
@@ -191,7 +206,7 @@ fn main() {
                          Shell mode is meant for a session without Explorer (a VM or\n\
                          Windows Sandbox). Use --preview to try Liminal next to Explorer."
                     ));
-                    std::process::exit(app::EXIT_REFUSED);
+                    std::process::exit(outer(app::EXIT_REFUSED));
                 }
             }
             if watchdog {
@@ -209,6 +224,9 @@ fn main() {
                 if force {
                     fwd.push("--force".into());
                 }
+                if !opts.run_startup_apps {
+                    fwd.push("--no-startup-apps".into());
+                }
                 watchdog::run(&fwd, &loaded.config.shell_fallback)
             } else {
                 let supervised = opts.supervised;
@@ -217,9 +235,9 @@ fn main() {
                     // No watchdog: relaunch ourselves with the same arguments
                     // (app::run has released the single-instance mutex).
                     relaunch(&args);
-                    app::EXIT_OK
+                    outer(app::EXIT_OK)
                 } else {
-                    code
+                    outer(code)
                 }
             }
         }
@@ -274,5 +292,21 @@ mod tests {
         assert!(parse_args(&args(&["--config"])).is_err());
         assert!(parse_args(&args(&["--bogus"])).is_err());
         assert!(parse_args(&args(&["--exec", "a", "b"])).is_err());
+    }
+
+    #[test]
+    fn exit_codes_seen_by_winlogon() {
+        use app::Mode::{Preview, Shell};
+        // Unsupervised shell (the watchdog itself, or --no-watchdog): always 1,
+        // so that AutoRestartShell never loops on a refusal or a restart.
+        for code in [app::EXIT_OK, app::EXIT_RESTART, app::EXIT_ALREADY_RUNNING, app::EXIT_REFUSED, app::EXIT_INIT_FAILED] {
+            assert_eq!(run_exit_code(Shell, false, code), 1);
+        }
+        // The supervised child keeps the codes the watchdog interprets.
+        assert_eq!(run_exit_code(Shell, true, app::EXIT_REFUSED), app::EXIT_REFUSED);
+        assert_eq!(run_exit_code(Shell, true, app::EXIT_RESTART), app::EXIT_RESTART);
+        // Preview is an ordinary application.
+        assert_eq!(run_exit_code(Preview, false, app::EXIT_OK), 0);
+        assert_eq!(run_exit_code(Preview, false, app::EXIT_ALREADY_RUNNING), app::EXIT_ALREADY_RUNNING);
     }
 }

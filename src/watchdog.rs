@@ -122,7 +122,11 @@ pub fn run(forward_args: &[String], fallback: &str) -> i32 {
                 return EXIT_WATCHDOG;
             }
         };
-        let code = wait_child(child.0);
+        let Some(code) = wait_child(child.0) else {
+            // Cannot wait on the child: stop supervising, leave it running.
+            crate::log!("watchdog: wait failed; no longer supervising");
+            return EXIT_WATCHDOG;
+        };
         drop(child);
         let ending = ENDING.load(Ordering::Acquire);
         let now = Instant::now();
@@ -134,7 +138,16 @@ pub fn run(forward_args: &[String], fallback: &str) -> i32 {
         let d = decide(code, crashes.len(), ending);
         crate::log!("watchdog: child exited with {code:#x}, ending={ending}, decision {d:?}");
         match d {
-            Decision::Stop => return EXIT_WATCHDOG,
+            Decision::Stop => {
+                // Exit code 1 is also what Task Manager "End task" and
+                // `taskkill /f` produce: the shell may not have cleaned up.
+                // Other stop codes mean another shell or instance is running,
+                // whose settings must not be touched.
+                if code == 1 && !ending {
+                    crate::shell::reset_session_settings();
+                }
+                return EXIT_WATCHDOG;
+            }
             Decision::RestartNow => {}
             Decision::RestartLater => {
                 if !sleep_pumping(RESTART_DELAY) {
@@ -142,6 +155,7 @@ pub fn run(forward_args: &[String], fallback: &str) -> i32 {
                 }
             }
             Decision::Fallback => {
+                crate::shell::reset_session_settings();
                 start_fallback(fallback);
                 return EXIT_WATCHDOG;
             }
@@ -150,7 +164,8 @@ pub fn run(forward_args: &[String], fallback: &str) -> i32 {
 }
 
 /// Waits for the child while pumping messages (so logoff is noticed).
-fn wait_child(h: HANDLE) -> u32 {
+/// None if the wait itself fails (it would otherwise spin).
+fn wait_child(h: HANDLE) -> Option<u32> {
     let handles = [h];
     loop {
         // SAFETY: valid process handle owned by the caller.
@@ -161,7 +176,10 @@ fn wait_child(h: HANDLE) -> u32 {
             unsafe {
                 let _ = GetExitCodeProcess(h, &mut code);
             }
-            return code;
+            return Some(code);
+        }
+        if r == WAIT_FAILED {
+            return None;
         }
         pump();
     }

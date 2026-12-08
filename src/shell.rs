@@ -17,7 +17,7 @@ use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::config::{Config, Edge};
+use crate::config::Edge;
 use crate::win::wide;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,11 +28,16 @@ pub enum PowerAction {
     Shutdown,
 }
 
+/// Proof that this process changed session settings (minimized-window
+/// arrangement, work area) and must reset them on a clean exit.
+///
+/// Nothing is saved for later "restore": after a crash and an automatic
+/// restart, the values a new instance would read are the ones the crashed
+/// instance had set. `reset_session_settings` instead writes the values that
+/// are right for a session without a shell; a shell started afterwards
+/// (Explorer, or Liminal again) applies its own.
 #[derive(Debug)]
-pub struct ShellSession {
-    saved_minimized: MINIMIZEDMETRICS,
-    saved_work_area: RECT,
-}
+pub struct ShellSession(());
 
 type HwndFn = unsafe extern "system" fn(HWND) -> windows::core::BOOL;
 
@@ -64,7 +69,7 @@ pub fn other_shell_running() -> Option<String> {
     None
 }
 
-pub fn become_shell(desktop: HWND, taskbar: HWND, cfg: &Config) -> ShellSession {
+pub fn become_shell(desktop: HWND, taskbar: HWND, set_shell_window: bool, win_key_opens_launcher: bool) -> ShellSession {
     // SAFETY: documented calls with stack-allocated structs of the right size;
     // the undocumented exports are called with our own window handles.
     unsafe {
@@ -73,23 +78,19 @@ pub fn become_shell(desktop: HWND, taskbar: HWND, cfg: &Config) -> ShellSession 
 
         let mut mm = MINIMIZEDMETRICS { cbSize: std::mem::size_of::<MINIMIZEDMETRICS>() as u32, ..Default::default() };
         let _ = SystemParametersInfoW(SPI_GETMINIMIZEDMETRICS, mm.cbSize, Some(&mut mm as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
-        let saved_minimized = mm;
         // Hide minimised windows off-screen instead of the Windows 3.x icon row.
         // Not persisted (fWinIni = 0). Must precede RegisterShellHookWindow.
         mm.iArrange = MINIMIZEDMETRICS_ARRANGE(mm.iArrange.0 | ARW_HIDE);
         let r = SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, mm.cbSize, Some(&mut mm as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
         crate::log!("ARW_HIDE: {:?}", r.is_ok());
 
-        let mut work = RECT::default();
-        let _ = SystemParametersInfoW(SPI_GETWORKAREA, 0, Some(&mut work as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
-
-        if cfg.shell_set_shell_window {
+        if set_shell_window {
             match user32_fn(b"SetShellWindow\0") {
                 Some(f) => crate::log!("SetShellWindow: {}", f(desktop).as_bool()),
                 None => crate::log!("SetShellWindow export not found"),
             }
         }
-        if cfg.shell_win_key_opens_launcher {
+        if win_key_opens_launcher {
             // The taskman window receives WM_SYSCOMMAND/SC_TASKLIST and
             // HSHELL_TASKMAN for the Windows key and Ctrl+Esc.
             match user32_fn(b"SetTaskmanWindow\0") {
@@ -97,7 +98,7 @@ pub fn become_shell(desktop: HWND, taskbar: HWND, cfg: &Config) -> ShellSession 
                 None => crate::log!("SetTaskmanWindow export not found"),
             }
         }
-        ShellSession { saved_minimized, saved_work_area: work }
+        ShellSession(())
     }
 }
 
@@ -108,19 +109,23 @@ pub fn set_work_area(r: RECT) {
     crate::log!("work area {:?}: {:?}", r, res.is_ok());
 }
 
-pub fn restore(s: ShellSession) {
-    let mut mm = s.saved_minimized;
-    let mut work = s.saved_work_area;
-    // SAFETY: values we saved earlier.
+/// Puts the session settings a shell changes back to the values a session
+/// without a shell needs: minimized windows arranged as an icon row (no
+/// ARW_HIDE: without a taskbar a hidden minimized window is unreachable) and
+/// the whole primary monitor as work area. Not persisted. Idempotent; used on
+/// a clean exit and by the watchdog when the shell ended without cleaning up.
+/// Must not be called while another shell is running.
+pub fn reset_session_settings() {
+    let mut mm = MINIMIZEDMETRICS { cbSize: std::mem::size_of::<MINIMIZEDMETRICS>() as u32, ..Default::default() };
+    let mut work = crate::win::primary_monitor().rect;
+    // SAFETY: documented calls with stack-allocated structs of the right size.
     unsafe {
+        let _ = SystemParametersInfoW(SPI_GETMINIMIZEDMETRICS, mm.cbSize, Some(&mut mm as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
+        mm.iArrange = MINIMIZEDMETRICS_ARRANGE(mm.iArrange.0 & !ARW_HIDE);
         let _ = SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, mm.cbSize, Some(&mut mm as *mut _ as *mut _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
-        let mon = crate::win::primary_monitor();
-        if work.right <= work.left {
-            work = mon.rect;
-        }
         let _ = SystemParametersInfoW(SPI_SETWORKAREA, 0, Some(&mut work as *mut _ as *mut _), SPIF_SENDCHANGE);
     }
-    crate::log!("shell settings restored");
+    crate::log!("session settings reset (no ARW_HIDE, work area {work:?})");
 }
 
 /// Tells winlogon/userinit that the desktop is ready (ends the Welcome

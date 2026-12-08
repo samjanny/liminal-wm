@@ -109,6 +109,9 @@ pub struct App {
     pub apps_lc: Vec<String>,
     pub apps_source: apps::Source,
     pub list_helper: Option<win::Handle>,
+    /// When the last `--list-apps` helper was started: a helper that keeps
+    /// failing is not restarted on every launcher open.
+    pub list_helper_started: Option<std::time::Instant>,
     pub winevent_hooks: Vec<HWINEVENTHOOK>,
     pub shell_session: Option<shell::ShellSession>,
     pub effects: Vec<Effect>,
@@ -213,10 +216,14 @@ pub fn run(opts: Options) -> i32 {
 
     // One Liminal per session.
     let _instance = match single_instance() {
-        Some(h) => h,
-        None => {
+        Ok(Some(h)) => h,
+        Ok(None) => {
             crate::log!("another instance is running; exiting");
             return EXIT_ALREADY_RUNNING;
+        }
+        Err(e) => {
+            crate::log!("cannot create the instance mutex: {e}");
+            return EXIT_INIT_FAILED;
         }
     };
 
@@ -263,6 +270,7 @@ pub fn run(opts: Options) -> i32 {
         apps_lc: Vec::new(),
         apps_source: apps::Source::None,
         list_helper: None,
+        list_helper_started: None,
         winevent_hooks: Vec::new(),
         shell_session: None,
         effects: Vec::new(),
@@ -280,16 +288,18 @@ pub fn run(opts: Options) -> i32 {
     code
 }
 
-fn single_instance() -> Option<win::Handle> {
+/// Ok(None): another instance holds the mutex. Err: the mutex could not be
+/// created at all (reported as an initialisation failure, not as "running").
+fn single_instance() -> windows::core::Result<Option<win::Handle>> {
     use windows::Win32::System::Threading::CreateMutexW;
     // SAFETY: plain call; the handle is owned by the returned guard.
     unsafe {
-        let h = CreateMutexW(None, false, windows::core::w!("Local\\Liminal.WindowManager")).ok()?;
+        let h = CreateMutexW(None, false, windows::core::w!("Local\\Liminal.WindowManager"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let _ = CloseHandle(h);
-            return None;
+            return Ok(None);
         }
-        Some(win::Handle(h))
+        Ok(Some(win::Handle(h)))
     }
 }
 
@@ -304,8 +314,12 @@ fn startup() {
     }
 
     if mode == Mode::Shell {
-        let session = with(|a| shell::become_shell(a.desktop.hwnd, a.taskbar.hwnd, &a.cfg));
-        with(|a| a.shell_session = session);
+        // Outside the borrow: SetShellWindow moves the desktop window, which
+        // sends it messages synchronously.
+        let (desk, bar, set_shell_window, win_key) =
+            with(|a| (a.desktop.hwnd, a.taskbar.hwnd, a.cfg.shell_set_shell_window, a.cfg.shell_win_key_opens_launcher)).unwrap();
+        let session = shell::become_shell(desk, bar, set_shell_window, win_key);
+        with(|a| a.shell_session = Some(session));
     } else {
         with(|a| {
             shell::appbar_register(a.taskbar.hwnd, WM_APP_APPBAR);
@@ -467,7 +481,9 @@ fn message_loop() -> i32 {
 }
 
 fn shutdown() {
-    with(|a| {
+    // Calls that make Windows send messages back to our windows (appbar
+    // removal, the work-area broadcast) run after the borrow ends.
+    let (appbar, shell_session) = with(|a| {
         for h in a.winevent_hooks.drain(..) {
             // SAFETY: hooks we installed.
             unsafe {
@@ -480,14 +496,16 @@ fn shutdown() {
             let _ = UnregisterHotKey(Some(a.taskbar.hwnd), HOTKEY_RUN);
             let _ = DeregisterShellHookWindow(a.taskbar.hwnd);
         }
-        if a.taskbar.appbar {
-            shell::appbar_remove(a.taskbar.hwnd);
-            a.taskbar.appbar = false;
-        }
-        if let Some(s) = a.shell_session.take() {
-            shell::restore(s);
-        }
-    });
+        let appbar = std::mem::replace(&mut a.taskbar.appbar, false).then_some(a.taskbar.hwnd);
+        (appbar, a.shell_session.take())
+    })
+    .unwrap_or_default();
+    if let Some(bar) = appbar {
+        shell::appbar_remove(bar);
+    }
+    if shell_session.is_some() {
+        shell::reset_session_settings();
+    }
     let (d, t, l) = with(|a| (a.desktop.hwnd, a.taskbar.hwnd, a.launcher.hwnd)).unwrap();
     // SAFETY: our own windows; destruction runs WM_DESTROY handlers outside any borrow.
     unsafe {
@@ -596,8 +614,9 @@ impl App {
                 self.resync_tasks();
             }
             HSHELL_WINDOWACTIVATED => {
+                // Also re-checks fullscreen (not for our own windows: the
+                // launcher opening over a fullscreen app must not raise the bar).
                 self.on_foreground(h);
-                self.check_fullscreen(h);
             }
             HSHELL_REDRAW => {
                 if code & HIGHBIT != 0 {
@@ -648,8 +667,10 @@ impl App {
             .as_deref()
             .map(|p| apps::cache_age(p).is_none_or(|age| age > apps::REFRESH_AFTER))
             .unwrap_or(false);
-        if (stale || force_refresh) && self.list_helper.is_none() {
+        let retry_ok = self.list_helper_started.is_none_or(|t| t.elapsed() > apps::REFRESH_AFTER);
+        if (stale && retry_ok || force_refresh) && self.list_helper.is_none() {
             if let Some(p) = cache {
+                self.list_helper_started = Some(std::time::Instant::now());
                 self.list_helper = crate::launch::spawn_list_apps(&p);
                 crate::log!("list-apps helper started: {}", self.list_helper.is_some());
             }
@@ -834,7 +855,20 @@ fn run_effect(e: Effect) {
         Effect::TaskbarZOrder => taskbar::apply_zorder(),
         Effect::PlaceDesktop => desktop::place(),
         Effect::Reload => {
-            with(|a| a.reload_config());
+            with(|a| {
+                a.reload_config();
+                // Re-read the cache so include_packaged_apps applies now.
+                a.apps_source = apps::Source::None;
+                a.load_apps(false);
+            });
+            crate::launcher::sync_edit_font();
+            // SAFETY: our own window; registering hotkeys sends no messages.
+            unsafe {
+                let bar = with(|a| a.taskbar.hwnd).unwrap_or_default();
+                let _ = UnregisterHotKey(Some(bar), HOTKEY_LAUNCHER);
+                let _ = UnregisterHotKey(Some(bar), HOTKEY_RUN);
+            }
+            register_hotkeys();
         }
         Effect::Quit(code) => {
             with(|a| a.exit_code = code);

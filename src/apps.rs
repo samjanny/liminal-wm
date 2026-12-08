@@ -68,7 +68,7 @@ pub fn load_cache(path: &Path, include_packaged: bool) -> Option<Vec<AppEntry>> 
 
 fn dedup(v: &mut Vec<AppEntry>) {
     v.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.target.cmp(&b.target)));
-    v.dedup_by(|a, b| a.name.eq_ignore_ascii_case(&b.name) && a.target == b.target);
+    v.dedup_by(|a, b| a.target == b.target && a.name.to_lowercase() == b.name.to_lowercase());
 }
 
 fn known_folder(id: &windows::core::GUID) -> Option<PathBuf> {

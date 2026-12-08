@@ -60,10 +60,12 @@ what is not yet verified, and the risks of using it as a shell.
 - **Exit code 1 is ambiguous.** Task Manager "End task" and `taskkill /f` end
   a process with code 1, the code Liminal uses for a deliberate exit. As with
   Explorer, the shell is then not restarted (docs/RECOVERY.md).
-- **Session settings after a crash.** The work area and the minimized-window
-  arrangement are restored on a clean exit only. After a crash and an
-  automatic restart, the values saved by the new instance are the ones the
-  crashed instance had set.
+- **Session settings when Liminal exits.** The work area and the
+  minimized-window arrangement are reset to "no shell" values (full primary
+  monitor, minimized windows shown as an icon row) rather than to what they
+  were before Liminal started; Explorer or any other shell started afterwards
+  sets its own. If the watchdog itself is killed while the shell crashes,
+  nobody resets them until the next sign-in.
 - **Wallpaper image memory.** An image wallpaper is decoded once into a bitmap
   per monitor size: width x height x 4 bytes (about 8 MiB at 1920x1080, 33 MiB
   at 3840x2160), counted in Liminal's private memory. `wallpaper = "system"`
