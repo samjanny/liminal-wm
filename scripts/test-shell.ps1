@@ -65,7 +65,10 @@ function Get-LiminalProcs { @(Get-ProcSnapshot | Where-Object { $_.Name -eq 'lim
 function Get-LiminalChild([int]$Parent) { @(Get-LiminalProcs | Where-Object { $_.ParentPid -eq $Parent }) | Select-Object -First 1 }
 function Get-ExcludedPids { @(@(Get-LiminalProcs | ForEach-Object { $_.Pid }) + $PID) }
 
-function Get-NewWindow($Before, [int]$TimeoutMs = 15000) {
+# First new, visible, titled top-level window; with -Process only one owned
+# by a process whose name matches (a late window of the previous app must
+# not be taken for this one).
+function Get-NewWindow($Before, [int]$TimeoutMs = 15000, [string]$Process = '') {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($sw.ElapsedMilliseconds -lt $TimeoutMs) {
         $exclude = Get-ExcludedPids
@@ -75,6 +78,11 @@ function Get-NewWindow($Before, [int]$TimeoutMs = 15000) {
             if ($N::TitleOf($h) -eq '') { continue }
             if (($N::ExStyle($h) -band 0x80) -ne 0) { continue } # WS_EX_TOOLWINDOW
             if ($exclude -contains $N::PidOf($h)) { continue }
+            if ($Process) {
+                $name = ''
+                try { $name = (Get-Process -Id $N::PidOf($h) -ErrorAction Stop).ProcessName } catch {}
+                if ($name -notmatch $Process) { continue }
+            }
             return $h
         }
         Start-Sleep -Milliseconds 200
@@ -139,7 +147,7 @@ $pre = [pscustomobject]@{
 function Test-SettingsOpens([string]$Name) {
     $before = @($N::TopLevelWindows())
     $code = Invoke-Exec 'ms-settings:'
-    $w = Get-NewWindow $before 20000
+    $w = Get-NewWindow $before 20000 'ApplicationFrameHost|SystemSettings'
     $title = if ($w -ne [IntPtr]::Zero) { $N::TitleOf($w) } else { '' }
     $proc = ''
     if ($w -ne [IntPtr]::Zero) { try { $proc = (Get-Process -Id $N::PidOf($w)).ProcessName } catch {} }
@@ -217,22 +225,23 @@ $session = [Liminal.Native]::CurrentSession()
 $pidsBeforeCompat = @(Get-ProcSnapshot -Session $session | ForEach-Object { $_.Pid })
 $apps = @(
     @{ name = 'Notepad'; file = 'notepad.exe' },
-    @{ name = 'Command Prompt'; file = 'cmd.exe' },
-    @{ name = 'Windows PowerShell'; file = 'powershell.exe' },
-    @{ name = 'Task Manager'; file = 'taskmgr.exe' },
-    @{ name = 'Control Panel'; file = 'control.exe' },
-    @{ name = 'Registry Editor'; file = 'regedit.exe' },
-    @{ name = 'File Explorer (folder window)'; file = 'explorer.exe'; params = 'C:\Windows'; explorer = $true },
-    @{ name = 'Microsoft Edge'; file = 'msedge.exe'; params = '--no-first-run about:blank' },
-    @{ name = 'Settings (UWP)'; file = 'ms-settings:'; uri = $true },
-    @{ name = 'Calculator (UWP)'; file = 'calc.exe'; package = 'Microsoft.WindowsCalculator' },
-    @{ name = 'Paint'; file = 'mspaint.exe' },
-    @{ name = 'Windows Terminal'; file = 'wt.exe' }
+    @{ name = 'Command Prompt'; file = 'cmd.exe'; process = 'cmd|conhost|WindowsTerminal|OpenConsole' },
+    @{ name = 'Windows PowerShell'; file = 'powershell.exe'; process = 'powershell|conhost|WindowsTerminal|OpenConsole' },
+    @{ name = 'Task Manager'; file = 'taskmgr.exe'; process = '^Taskmgr$' },
+    @{ name = 'Control Panel'; file = 'control.exe'; process = '^explorer$' },
+    @{ name = 'Registry Editor'; file = 'regedit.exe'; process = '^regedit$' },
+    @{ name = 'File Explorer (folder window)'; file = 'explorer.exe'; params = 'C:\Windows'; explorer = $true; process = '^explorer$' },
+    @{ name = 'Microsoft Edge'; file = 'msedge.exe'; params = '--no-first-run about:blank'; process = '^msedge$'; timeout = 60000 },
+    @{ name = 'Settings (UWP)'; file = 'ms-settings:'; uri = $true; process = 'ApplicationFrameHost|SystemSettings' },
+    @{ name = 'Calculator (UWP)'; file = 'calc.exe'; package = 'Microsoft.WindowsCalculator'; process = 'ApplicationFrameHost|Calculator' },
+    @{ name = 'Paint'; file = 'mspaint.exe'; process = 'mspaint|Paint' },
+    @{ name = 'Windows Terminal'; file = 'wt.exe'; process = 'WindowsTerminal' }
 )
 # StrictMode in Windows PowerShell 5.1 rejects reading a missing hashtable key
 # as a property: give every entry every optional key.
 foreach ($app in $apps) {
-    foreach ($k in 'params', 'uri', 'package', 'explorer') { if (-not $app.ContainsKey($k)) { $app[$k] = $null } }
+    foreach ($k in 'params', 'uri', 'package', 'explorer', 'process') { if (-not $app.ContainsKey($k)) { $app[$k] = $null } }
+    if (-not $app.ContainsKey('timeout')) { $app['timeout'] = 20000 }
 }
 foreach ($app in $apps) {
     $row = [ordered]@{ app = $app.name; file = $app.file; status = 'failed'; launched = $false; listed = $false; click_minimize = $false; click_restore = $false; maximize = $false; close = $false; removed = $false; ms_to_window = $null; process = ''; class = ''; note = '' }
@@ -246,9 +255,9 @@ foreach ($app in $apps) {
     $mark = Get-LogLineCount $log
     $t = [Diagnostics.Stopwatch]::StartNew()
     $code = Invoke-Exec $app.file $app.params
-    $w = Get-NewWindow $before 20000
+    $w = Get-NewWindow $before $app.timeout $app.process
     if ($w -eq [IntPtr]::Zero) {
-        $row.note = "no window within 20 s (helper exit $code)"
+        $row.note = "no window within $($app.timeout / 1000) s (helper exit $code)"
         $compat.Add([pscustomobject]$row); Add-Result "compat: $($app.name)" failed $row.note; continue
     }
     $row.launched = $true; $row.ms_to_window = $t.ElapsedMilliseconds
@@ -437,7 +446,9 @@ if (-not $SkipCrashTests) {
     $c1 = Get-LiminalChild $wd.Id
     $ok = $back -and $c1 -and $c1.Pid -ne $c0.Pid -and $N::IsWindowVisible($N::FindClass('LiminalTaskbar'))
     Add-Result 'recovery: killed shell is restarted by the watchdog' $(if ($ok) { 'passed' } else { 'failed' }) "~$($timings['crash_to_ready_ms']) ms (includes the 1.5 s restart delay)"
-    $noStartup = [bool](Select-String -LiteralPath $log -Pattern 'startup apps: skipped' -SimpleMatch -ErrorAction SilentlyContinue)
+    # The startup-apps line follows 'startup complete' (posted message): wait for it.
+    $line = Wait-LogLine $log 'startup apps: ' -From $mark -TimeoutMs 5000
+    $noStartup = [bool]$line -and ($line -match 'startup apps: skipped')
     Add-Result 'recovery: restarted shell does not rerun startup apps' $(if ($noStartup) { 'passed' } else { 'failed' })
 
     # b) --restart -> exit code 3 -> immediate restart
