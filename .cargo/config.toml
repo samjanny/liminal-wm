@@ -1,0 +1,18 @@
+# Build resource policy (applies to the main crate and to experiments/*):
+# - one shared target directory for every crate in this checkout
+#   (git worktrees, if ever used, should export CARGO_TARGET_DIR pointing here
+#   instead of creating their own target/);
+# - no incremental compilation (large, rarely reused caches);
+# - minimal debug info.
+[build]
+target-dir = "target"
+incremental = false
+
+[profile.dev]
+debug = "line-tables-only"   # enough for panic backtraces with file:line
+
+[profile.dev.package."*"]
+debug = false                # no debug info for dependencies
+
+[profile.test]
+debug = "line-tables-only"
